@@ -1,5 +1,12 @@
-import { ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  MapPin,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { PLATE_H_REGIONS, PlateHRegion, PlateHRegionId } from '../data/plateHGeo';
 import { PlateHSheet } from './PlateHSheet';
 
@@ -7,16 +14,115 @@ const kindLabel = (region: PlateHRegion) =>
   region.kind === 'Kota' ? 'Kota' : 'Kabupaten';
 
 const scrollToMap = () => {
-  document.getElementById('peta')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document
+    .getElementById('lembar')
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
+
+const TOUR: PlateHRegionId[] = [
+  'semarang-kota',
+  'salatiga',
+  'semarang-kab',
+  'kendal',
+  'demak',
+  'grobogan',
+];
+
+const TOUR_HOLD_MS = 3400;
+
+const regionById = (id: PlateHRegionId) =>
+  PLATE_H_REGIONS.find((region) => region.id === id)!;
+
+const regionNote = (region: PlateHRegion) =>
+  region.formerLetter
+    ? 'Dulu berplat H, kini wilayah K dengan seri K-F, K-J, K-P, dan K-Z.'
+    : `Kode H-${region.letter}. Seri lain dalam deret: ${region.series.join(', ')}.`;
 
 export function PlateHPage() {
   const [activeId, setActiveId] = useState<PlateHRegionId | null>(null);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [tourStarted, setTourStarted] = useState(false);
 
-  const focusRegion = (id: PlateHRegionId) => {
-    setActiveId(id);
+  const activeRegion = activeId ? regionById(activeId) : null;
+
+  const startTour = () => {
+    setTourIndex(0);
+    setActiveId(TOUR[0]);
+    setTourStarted(true);
+    setPlaying(true);
     scrollToMap();
   };
+
+  const toggleTour = () => {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (!tourStarted || tourIndex >= TOUR.length - 1) {
+      startTour();
+      return;
+    }
+    setPlaying(true);
+    scrollToMap();
+  };
+
+  const selectRegion = (id: PlateHRegionId, scroll = true) => {
+    setPlaying(false);
+    setTourStarted(true);
+    const index = TOUR.indexOf(id);
+    if (index >= 0) setTourIndex(index);
+    setActiveId(id);
+    if (scroll) scrollToMap();
+  };
+
+  useEffect(() => {
+    if (!playing) return;
+    const last = tourIndex >= TOUR.length - 1;
+    const timer = window.setTimeout(
+      () => {
+        if (last) {
+          setPlaying(false);
+          return;
+        }
+        const next = tourIndex + 1;
+        setTourIndex(next);
+        setActiveId(TOUR[next]);
+      },
+      last ? TOUR_HOLD_MS + 900 : TOUR_HOLD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [playing, tourIndex]);
+
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (nodes.length === 0) return;
+
+    if (!('IntersectionObserver' in window)) {
+      nodes.forEach((node) => node.classList.add('is-revealed'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+    );
+
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  const tourLabel = playing
+    ? 'Jeda tur'
+    : !tourStarted || tourIndex >= TOUR.length - 1
+      ? 'Putar tur'
+      : 'Lanjutkan tur';
 
   return (
     <div className="paper-backdrop relative h-dvh w-full overflow-y-auto">
@@ -60,7 +166,7 @@ export function PlateHPage() {
       <main className="relative z-10">
         <section id="atas" className="scroll-mt-20">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-10 pb-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:gap-14">
-            <div>
+            <div data-reveal style={{ transitionDelay: '40ms' }}>
               <div className="flex items-center gap-3">
                 <span className="h-px w-8 bg-[#9a3a22]" />
                 <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
@@ -116,16 +222,21 @@ export function PlateHPage() {
               </dl>
             </div>
 
-            <figure className="relative border border-[#251b13]/40 bg-[#f1e8d4] p-5 shadow-[0_16px_40px_rgba(37,27,19,0.12)] sm:p-6">
+            <figure
+              data-reveal
+              style={{ transitionDelay: '180ms' }}
+              className="relative border border-[#251b13]/40 bg-[#f1e8d4] p-5 shadow-[0_16px_40px_rgba(37,27,19,0.12)] sm:p-6"
+            >
               <div className="flex items-center justify-between text-[9px] font-bold tracking-[0.18em] text-[#251b13]/50 uppercase">
                 <span>Contoh plat</span>
                 <span>Kendal</span>
               </div>
 
-              <div className="mt-4 border-y border-[#251b13]/25 py-7 text-center">
+              <div className="relative mt-4 overflow-hidden border-y border-[#251b13]/25 py-7 text-center">
                 <p className="font-display text-4xl font-bold tracking-[0.16em] sm:text-5xl">
                   H 1234 D
                 </p>
+                <span className="plate-scan pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-gradient-to-r from-transparent via-[#9a3a22]/8 to-transparent" />
               </div>
 
               <div className="mt-3 grid grid-cols-3 gap-2 text-[9px] font-bold tracking-[0.08em] text-[#251b13]/55 uppercase">
@@ -149,7 +260,7 @@ export function PlateHPage() {
 
         <section id="peta" className="scroll-mt-20 border-y border-[#251b13]/20 bg-[#f1e8d4]/55">
           <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-14">
-            <div className="flex flex-wrap items-end justify-between gap-5">
+            <div data-reveal style={{ transitionDelay: '40ms' }} className="flex flex-wrap items-end justify-between gap-5">
               <div>
                 <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
                   Peta
@@ -183,8 +294,165 @@ export function PlateHPage() {
               Geser peta ke samping untuk melihat semua wilayah.
             </p>
 
-            <div className="mt-2 border border-[#251b13]/30 bg-[#e9dfc9] shadow-[0_14px_36px_rgba(37,27,19,0.1)] sm:mt-6">
-              <PlateHSheet activeId={activeId} onSelect={setActiveId} />
+            <div
+              data-reveal
+              style={{ transitionDelay: '110ms' }}
+              className="sticky top-[59px] z-30 mt-2 border border-[#251b13]/30 bg-[#f1e8d4]/95 shadow-[0_6px_18px_rgba(37,27,19,0.08)] backdrop-blur-sm sm:mt-6"
+            >
+              <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                <button
+                  type="button"
+                  onClick={toggleTour}
+                  className="inline-flex cursor-pointer items-center gap-2 border border-[#9a3a22] bg-[#e9dfc9]/85 px-3 py-2 text-[10px] font-bold tracking-[0.08em] text-[#9a3a22] uppercase transition-colors hover:bg-[#9a3a22]/10"
+                >
+                  {playing ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {tourLabel}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={startTour}
+                  aria-label="Ulang tur dari awal"
+                  title="Ulang tur dari awal"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-[#251b13]/35 text-[#251b13]/65 transition-colors hover:border-[#251b13]/70 hover:text-[#251b13]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+
+                <span className="hidden h-5 w-px bg-[#251b13]/20 sm:block" />
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {TOUR.map((id) => {
+                    const region = regionById(id);
+                    const current = activeId === id;
+                    return (
+                      <button
+                        key={`step-${id}`}
+                        type="button"
+                        onClick={() => selectRegion(id)}
+                        aria-pressed={current}
+                        title={region.name}
+                        className={`h-7 w-7 cursor-pointer border text-[10px] font-bold transition-colors ${
+                          current
+                            ? 'border-[#9a3a22] bg-[#9a3a22]/10 text-[#9a3a22]'
+                            : 'border-[#251b13]/30 text-[#251b13]/60 hover:border-[#251b13]/70 hover:text-[#251b13]'
+                        }`}
+                      >
+                        {region.letter}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false);
+                    setActiveId(null);
+                  }}
+                  className="ml-auto cursor-pointer border border-transparent px-2 py-1 text-[9px] font-bold tracking-[0.1em] text-[#251b13]/55 uppercase transition-colors hover:border-[#251b13]/30 hover:text-[#251b13]"
+                >
+                  Semua wilayah
+                </button>
+              </div>
+
+              <div className="h-[2px] bg-[#251b13]/10">
+                <div
+                  className="h-full bg-[#9a3a22] transition-[width] duration-700 ease-out"
+                  style={{
+                    width: `${tourStarted ? ((tourIndex + 1) / TOUR.length) * 100 : 0}%`,
+                  }}
+                />
+              </div>
+
+              <div
+                className="flex min-h-[58px] items-center gap-3 border-t border-[#251b13]/25 bg-[#e9dfc9] px-3 py-2"
+                aria-live="polite"
+              >
+              {activeRegion ? (
+                <>
+                  <span
+                    className={`flex h-11 w-14 shrink-0 items-center justify-center border ${
+                      activeRegion.id === 'kendal'
+                        ? 'border-[#9a3a22]'
+                        : 'border-[#251b13]/40'
+                    }`}
+                  >
+                    {activeRegion.formerLetter ? (
+                      <span className="font-display text-2xl leading-none font-bold text-[#251b13]/80">
+                        {activeRegion.letter}
+                      </span>
+                    ) : (
+                      <>
+                        <span
+                          className={`text-[9px] font-bold ${
+                            activeRegion.id === 'kendal'
+                              ? 'text-[#9a3a22]/75'
+                              : 'text-[#251b13]/55'
+                          }`}
+                        >
+                          H
+                        </span>
+                        <span
+                          className={`font-display ml-1 text-2xl leading-none font-bold ${
+                            activeRegion.id === 'kendal'
+                              ? 'text-[#9a3a22]'
+                              : 'text-[#251b13]'
+                          }`}
+                        >
+                          {activeRegion.letter}
+                        </span>
+                      </>
+                    )}
+                  </span>
+
+                  <div className="min-w-0">
+                    <p className="font-display text-sm leading-tight font-bold">
+                      {activeRegion.name}
+                    </p>
+                    <p className="mt-0.5 text-[10px] leading-snug text-[#251b13]/60">
+                      {regionNote(activeRegion)}
+                    </p>
+                  </div>
+
+                  <span className="ml-auto hidden shrink-0 text-[9px] font-bold tracking-[0.12em] text-[#251b13]/45 uppercase sm:block">
+                    {tourStarted
+                      ? `${tourIndex + 1} / ${TOUR.length}`
+                      : 'Disorot'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-display flex h-11 w-14 shrink-0 items-center justify-center border border-[#251b13]/35 text-lg font-bold">
+                    6
+                  </span>
+                  <div>
+                    <p className="font-display text-sm leading-tight font-bold">
+                      Seluruh Kedungsepur
+                    </p>
+                    <p className="mt-0.5 text-[10px] leading-snug text-[#251b13]/60">
+                      Enam wilayah, lima berplat H. Pilih wilayah atau putar tur.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+            </div>
+
+            <div
+              id="lembar"
+              data-reveal
+              className="mt-3 scroll-mt-[196px] border border-[#251b13]/30 bg-[#e9dfc9] shadow-[0_14px_36px_rgba(37,27,19,0.1)] sm:scroll-mt-[186px]"
+            >
+              <PlateHSheet
+                activeId={activeId}
+                focusId={activeId}
+                onSelect={(id) => selectRegion(id, false)}
+              />
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[9px] text-[#251b13]/55">
@@ -192,13 +460,15 @@ export function PlateHPage() {
                 Sumber batas: BPS 2020 via OCHA COD-AB, CC BY 3.0 IGO. Digambar dari
                 @nusawilayah/geo-data.
               </span>
-              <span className="font-semibold">Klik wilayah untuk menyorot.</span>
+              <span className="font-semibold">
+                Putar tur atau klik wilayah untuk menyorot.
+              </span>
             </div>
           </div>
         </section>
 
         <section id="wilayah" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-14 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
                 Wilayah
@@ -214,7 +484,7 @@ export function PlateHPage() {
           </div>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {PLATE_H_REGIONS.map((region) => {
+            {PLATE_H_REGIONS.map((region, index) => {
               const former = Boolean(region.formerLetter);
               const isKendal = region.id === 'kendal';
               const active = activeId === region.id;
@@ -222,9 +492,11 @@ export function PlateHPage() {
                 <button
                   key={region.id}
                   type="button"
-                  onClick={() => focusRegion(region.id)}
+                  data-reveal
+                  style={{ transitionDelay: `${index * 70}ms` }}
+                  onClick={() => selectRegion(region.id)}
                   aria-pressed={active}
-                  className={`group flex h-full flex-col border p-4 text-left transition-colors ${
+                  className={`group flex h-full flex-col border p-4 text-left ${
                     active
                       ? 'border-[#251b13] bg-[#f1e8d4]'
                       : isKendal
@@ -304,14 +576,17 @@ export function PlateHPage() {
           className="scroll-mt-20 border-y border-[#251b13]/20 bg-[#f1e8d4]/60"
         >
           <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-            <div className="flex items-center justify-center gap-6 border border-[#251b13]/30 bg-[#e9dfc9] px-6 py-10 sm:gap-10 sm:px-10">
+            <div
+              data-reveal
+              className="flex items-center justify-center gap-6 border border-[#251b13]/30 bg-[#e9dfc9] px-6 py-10 sm:gap-10 sm:px-10"
+            >
               <div className="text-center">
                 <p className="text-[9px] font-bold tracking-[0.18em] text-[#251b13]/50 uppercase">
                   Dulu
                 </p>
                 <p className="relative mt-2 inline-block font-display text-6xl leading-none font-bold text-[#251b13]/45">
                   H
-                  <span className="absolute top-1/2 left-[-6%] h-[3px] w-[112%] -rotate-6 bg-[#251b13]/55" />
+                  <span className="strike-line absolute top-1/2 left-[-6%] h-[3px] w-[112%] -rotate-6 bg-[#251b13]/55" />
                 </p>
                 <p className="mt-2 text-[9px] leading-tight text-[#251b13]/55">
                   Karesidenan
@@ -326,7 +601,7 @@ export function PlateHPage() {
                 <p className="text-[9px] font-bold tracking-[0.18em] text-[#251b13]/50 uppercase">
                   Kini
                 </p>
-                <p className="font-display mt-2 text-6xl leading-none font-bold">K</p>
+                <p className="k-pop font-display mt-2 text-6xl leading-none font-bold">K</p>
                 <p className="mt-2 text-[9px] leading-tight text-[#251b13]/55">
                   Karesidenan
                   <br />
@@ -335,7 +610,7 @@ export function PlateHPage() {
               </div>
             </div>
 
-            <div>
+            <div data-reveal style={{ transitionDelay: '120ms' }}>
               <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
                 Pengecualian
               </p>
@@ -375,7 +650,7 @@ export function PlateHPage() {
         </section>
 
         <section id="baca" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-14 sm:px-8">
-          <div>
+          <div data-reveal>
             <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
               Membaca
             </p>
@@ -385,7 +660,11 @@ export function PlateHPage() {
           </div>
 
           <div className="mt-7 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="border border-[#251b13]/30 bg-[#f1e8d4]/60 p-5 sm:p-6">
+            <div
+              data-reveal
+              style={{ transitionDelay: '60ms' }}
+              className="border border-[#251b13]/30 bg-[#f1e8d4]/60 p-5 sm:p-6"
+            >
               <div className="flex flex-wrap items-end justify-center gap-4 py-4 font-display text-4xl font-bold tracking-[0.14em] sm:text-5xl">
                 <span className="border-b-2 border-[#9a3a22] pb-1 text-[#9a3a22]">H</span>
                 <span>1234</span>
@@ -421,7 +700,11 @@ export function PlateHPage() {
               </div>
             </div>
 
-            <div className="border border-[#251b13]/30 bg-[#e9dfc9] p-5 sm:p-6">
+            <div
+              data-reveal
+              style={{ transitionDelay: '160ms' }}
+              className="border border-[#251b13]/30 bg-[#e9dfc9] p-5 sm:p-6"
+            >
               <p className="text-[10px] font-bold tracking-[0.18em] text-[#251b13]/50 uppercase">
                 Yang perlu diingat
               </p>
@@ -459,22 +742,26 @@ export function PlateHPage() {
 
         <section id="kedungsepur" className="scroll-mt-20 border-t border-[#251b13]/20">
           <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-            <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
-              Istilah
-            </p>
-            <h2 className="font-display mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-              Apa itu Kedungsepur
-            </h2>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#251b13]/75">
-              Kedungsepur adalah akronim dari Kendal, Demak, Ungaran (Kabupaten Semarang),
-              Salatiga, Semarang, dan Purwodadi (Grobogan). Enam wilayah ini membentuk bekas
-              Karesidenan Semarang, dan lima di antaranya masih memakai plat H.
-            </p>
+            <div data-reveal>
+              <p className="text-[10px] font-bold tracking-[0.24em] text-[#9a3a22] uppercase">
+                Istilah
+              </p>
+              <h2 className="font-display mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+                Apa itu Kedungsepur
+              </h2>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#251b13]/75">
+                Kedungsepur adalah akronim dari Kendal, Demak, Ungaran (Kabupaten Semarang),
+                Salatiga, Semarang, dan Purwodadi (Grobogan). Enam wilayah ini membentuk
+                bekas Karesidenan Semarang, dan lima di antaranya masih memakai plat H.
+              </p>
+            </div>
 
             <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {PLATE_H_REGIONS.map((region) => (
+              {PLATE_H_REGIONS.map((region, index) => (
                 <div
                   key={`chip-${region.id}`}
+                  data-reveal
+                  style={{ transitionDelay: `${index * 60}ms` }}
                   className={`border px-3 py-2.5 ${
                     region.formerLetter
                       ? 'border-dashed border-[#251b13]/35 bg-transparent'

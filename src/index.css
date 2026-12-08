@@ -150,12 +150,171 @@ body,
   animation: pointNudge 1.1s ease-in-out infinite;
 }
 
+/* ---- Plat H motion language ---- */
+
+/* Map sheet: land fades in, outline draws itself, badges rise in order. */
+@keyframes plateShapeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes plateOutlineDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes plateBadgeIn {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes plateHatchIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes seaDrift {
+  to {
+    stroke-dashoffset: -72;
+  }
+}
+
+@keyframes plateScan {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes focusBreath {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.is-revealed .plate-shape {
+  animation: plateShapeIn 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.is-revealed .plate-outline {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: plateOutlineDraw 1900ms cubic-bezier(0.4, 0, 0.2, 1) 160ms forwards;
+}
+
+.is-revealed .plate-badge-in {
+  animation: plateBadgeIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.is-revealed .plate-hatch {
+  animation: plateHatchIn 1400ms ease-out 900ms both;
+}
+
+.is-revealed .plate-sea {
+  animation: seaDrift 7s linear infinite;
+}
+
+.plate-scan {
+  animation: plateScan 7.5s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+.focus-breath {
+  animation: focusBreath 2.8s ease-in-out infinite;
+}
+
+/* Scroll reveal: sections and cards rise as they enter the sheet. */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 820ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 820ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Grobogan panel: the old H gets struck out, the K settles in. */
+.strike-line {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1) 220ms;
+}
+
+[data-reveal].is-revealed .strike-line {
+  transform: scaleX(1);
+}
+
+.k-pop {
+  opacity: 0;
+  transform: scale(0.82);
+  transition:
+    opacity 520ms ease-out 720ms,
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 720ms;
+}
+
+[data-reveal].is-revealed .k-pop {
+  opacity: 1;
+  transform: scale(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-bob,
   .animate-blink,
   .animate-talk,
   .animate-sentence-reveal,
-  .animate-point-nudge {
+  .animate-point-nudge,
+  .is-revealed .plate-shape,
+  .is-revealed .plate-outline,
+  .is-revealed .plate-badge-in,
+  .is-revealed .plate-hatch,
+  .is-revealed .plate-sea,
+  .plate-scan,
+  .focus-breath {
     animation: none;
+  }
+
+  .is-revealed .plate-outline {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .strike-line {
+    transform: scaleX(1);
+  }
+
+  .k-pop {
+    opacity: 1;
+    transform: none;
   }
 }

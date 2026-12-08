@@ -43,6 +43,7 @@ Aturan:
 - Header lengket: merek Plat H dan navigasi Peta, Wilayah, Grobogan, Membaca.
 - Hero: judul, ringkasan, contoh plat `H 1234 D`, dan statistik 6 wilayah, 5 berplat H, 1 pindah ke K.
 - Peta: lembar penuh dengan bingkai ganda.
+- Kontrol peta lengket: tombol putar tur, langkah A sampai K, tombol semua wilayah, dan keterangan wilayah aktif.
 - Wilayah: enam kartu yang bisa diklik untuk menyorot peta.
 - Grobogan: panel perubahan H menjadi K.
 - Membaca: anatomi plat dan catatan penting.
@@ -61,7 +62,20 @@ Aturan:
 - Di layar sempit, peta boleh digeser horizontal. Jangan mengecilkan label sampai tidak terbaca.
 - Jangan mengarang poligon. Jalankan `npm run geo:plate-h` untuk regenerasi.
 
-## 6. Aturan konten
+## 6. Gerak dan animasi
+
+- Peta memakai kamera: saat wilayah dipilih, lembar bergeser dan memperbesar ke wilayah itu selama 900 ms dengan easing `cubic-bezier(0.22, 1, 0.36, 1)`.
+- Wilayah lain diredupkan, bukan dihapus, supaya konteks tetap terbaca.
+- Tur berjalan berurutan: Kota Semarang, Salatiga, Kabupaten Semarang, Kendal, Demak, Grobogan. Tiap langkah berhenti sekitar 3,4 detik.
+- Saat kamera fokus, panah utara dan skala kilometer disembunyikan agar tidak menutupi peta.
+- Saat lembar dimuat, daratan muncul, garis tepi menggambar diri, dan badge muncul berurutan.
+- Bagian halaman muncul saat masuk layar lewat IntersectionObserver. Kartu wilayah memakai jeda bertingkat.
+- Panel Grobogan menggambar coretan pada H lalu memunculkan K.
+- Di layar sempit, peta yang fokus otomatis digeser horizontal supaya wilayah aktif ada di tengah.
+- Hormati `prefers-reduced-motion`: matikan animasi, tetapi semua isi tetap terlihat.
+- Jangan menambah animasi yang mengubah warna aksen atau menutupi label.
+
+## 7. Aturan konten
 
 - H adalah kode wilayah bekas Karesidenan Semarang, bukan singkatan nama daerah.
 - Lima wilayah masih berplat H. Grobogan sudah pindah ke K dengan seri K-F, K-J, K-P, dan K-Z.
@@ -71,7 +85,7 @@ Aturan:
 - Sumber kode: Peraturan Kapolri No. 7 Tahun 2021.
 - Sumber batas: BPS 2020 via OCHA COD-AB, CC BY 3.0 IGO, melalui `@nusawilayah/geo-data`.
 
-## 7. Larangan
+## 8. Larangan
 
 - Jangan memakai em dash di teks sumber.
 - Jangan menambah warna aksen kedua.
@@ -80,7 +94,7 @@ Aturan:
 - Jangan mengorbankan keterbacaan label demi animasi.
 - Jangan mengganti sumber batas tanpa memperbarui kredit.
 
-## 8. Cek sebelum selesai
+## 9. Cek sebelum selesai
 
 - `npx tsc --noEmit` lolos.
 - `npm run build` lolos.
@@ -88,9 +102,11 @@ Aturan:
 - Peta memuat enam wilayah, lima badge H yang benar, dan Grobogan bergaris putus.
 - Peta tetap tanpa lubang dan tanpa overlap yang terlihat.
 - Desktop dan layar sempit sama-sama enak dibaca.
+- Tur dan kamera berjalan tanpa error.
+- Animasi mati dengan rapi saat `prefers-reduced-motion` aktif.
 - Sumber dan kredit tampil di footer.
 
-## 9. Berkas yang mengatur
+## 10. Berkas yang mengatur
 
 - `src/App.tsx`
 - `src/components/PlateHPage.tsx`
@@ -99,6 +115,6 @@ Aturan:
 - `scripts/geo/build-plate-h.cjs`
 - `src/index.css`
 
-## 10. Arsip lama
+## 11. Arsip lama
 
 Berkas cerita Kendal dan ekspor video lama masih tersimpan di repo, tetapi bukan bagian dari aplikasi saat ini. Jangan menghapusnya tanpa izin.
