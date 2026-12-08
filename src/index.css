@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #e9dfc9;
+  --paper-light: #f1e8d4;
+  --paper-deep: #dccdaf;
+  --ink: #251b13;
+  --accent: #9a3a22;
+  --sea: #5f7a74;
+  --font-ui: Georgia, "Times New Roman", serif;
+  --font-display: "Book Antiqua", Georgia, "Times New Roman", serif;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Vellum ground: warm paper centre, slightly deeper at the edges. */
+.paper-backdrop {
+  background:
+    radial-gradient(ellipse 115% 90% at 50% 28%, var(--paper-light) 0%, var(--paper) 54%, var(--paper-deep) 100%);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-text {
+  font-family: var(--font-ui);
+}
+
+/* Faint laid-paper striation instead of the old technical grid. */
+.paper-grain {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(37, 27, 19, 0.035) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(37, 27, 19, 0.02) 0 1px, transparent 1px 7px);
+  background-size: 100% 4px, 7px 100%;
+}
+
+.map-vignette {
+  background:
+    radial-gradient(ellipse 88% 76% at 50% 48%, transparent 58%, rgba(37, 27, 19, 0.16) 100%),
+    linear-gradient(180deg, rgba(233, 223, 201, 0.55) 0%, transparent 16%, transparent 78%, rgba(233, 223, 201, 0.72) 100%);
+}
+
+/* Solid paper under the subtitle, fading only at its top edge so map labels cannot ghost through. */
+.subtitle-scrim {
+  background: linear-gradient(
+    to top,
+    #e9dfc9 0%,
+    #e9dfc9 74%,
+    rgba(233, 223, 201, 0.94) 86%,
+    rgba(233, 223, 201, 0) 100%
+  );
+}
+
+@keyframes floatBob {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+
+@keyframes blinkAnim {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes talkAnim {
+  from {
+    transform: scaleY(calc(1 + var(--talk-amp, 0) * 0.14)) scaleX(calc(1 + var(--talk-amp, 0) * 0.03));
+  }
+  to {
+    transform: scaleY(calc(1 + var(--talk-amp, 0) * 0.72)) scaleX(calc(1 - var(--talk-amp, 0) * 0.06));
+  }
+}
+
+@keyframes sentenceReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes calloutPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -85%) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+@keyframes pointNudge {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-float-bob {
+  animation: floatBob 4.2s ease-in-out infinite;
+}
+
+.animate-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blinkAnim 4s infinite;
+}
+
+.animate-talk {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: talkAnim 0.14s ease-in-out infinite alternate;
+}
+
+.animate-sentence-reveal {
+  animation: sentenceReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-callout-pop {
+  animation: calloutPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-point-nudge {
+  animation: pointNudge 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-bob,
+  .animate-blink,
+  .animate-talk,
+  .animate-sentence-reveal,
+  .animate-point-nudge {
+    animation: none;
+  }
+}
