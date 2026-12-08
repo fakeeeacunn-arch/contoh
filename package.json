@@ -11,6 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "geo:build": "node scripts/geo/build.cjs",
+    "geo:plate-h": "node scripts/geo/build-plate-h.cjs",
     "render:mp4": "tsx scripts/render-mp4.ts"
   },
   "dependencies": {

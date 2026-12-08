@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Film, Pause, Play, RefreshCw, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Film, Map as MapIcon, Pause, Play, RefreshCw, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
 import { KendalMap } from './components/KendalMap';
 import { Mp4ExportModal } from './components/Mp4ExportModal';
 import { NarratorMascot } from './components/NarratorMascot';
+import { PlateHMap } from './components/PlateHMap';
 import { ERAS, Point } from './data/kendalData';
 import {
   NarrationController,
@@ -45,6 +46,7 @@ export default function App() {
   const [isPaused, setIsPaused] = useState(false);
   const [replayNotice, setReplayNotice] = useState(false);
   const [mp4ModalOpen, setMp4ModalOpen] = useState(false);
+  const [plateHOpen, setPlateHOpen] = useState(false);
   const [mapView, setMapView] = useState<{
     tx: number;
     ty: number;
@@ -61,6 +63,7 @@ export default function App() {
 
   const singleClickTimerRef = useRef<number>(0);
   const replayToastTimerRef = useRef<number>(0);
+  const plateHResumeRef = useRef(false);
   const runTokenRef = useRef(0);
   const eraIndexRef = useRef(0);
   const isPausedRef = useRef(false);
@@ -293,7 +296,7 @@ export default function App() {
 
   const handleStageClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      if (!started || mp4ModalOpen) return;
+      if (!started || mp4ModalOpen || plateHOpen) return;
       if (e.detail >= 2) {
         if (singleClickTimerRef.current) {
           window.clearTimeout(singleClickTimerRef.current);
@@ -312,12 +315,12 @@ export default function App() {
         togglePause();
       }, 230);
     },
-    [started, mp4ModalOpen, clickControlEnabled, togglePause],
+    [started, mp4ModalOpen, plateHOpen, clickControlEnabled, togglePause],
   );
 
   const handleStageDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      if (!started || !clickControlEnabled) return;
+      if (!started || plateHOpen || !clickControlEnabled) return;
       if (singleClickTimerRef.current) {
         window.clearTimeout(singleClickTimerRef.current);
         singleClickTimerRef.current = 0;
@@ -325,7 +328,7 @@ export default function App() {
       e.preventDefault();
       handleReplay();
     },
-    [started, clickControlEnabled, handleReplay],
+    [started, plateHOpen, clickControlEnabled, handleReplay],
   );
 
   const handleToggleMute = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
@@ -337,6 +340,24 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const handleOpenPlateH = useCallback(() => {
+    if (started && !isPausedRef.current) {
+      pausePlayback();
+      plateHResumeRef.current = true;
+    } else {
+      plateHResumeRef.current = false;
+    }
+    setPlateHOpen(true);
+  }, [pausePlayback, started]);
+
+  const handleClosePlateH = useCallback(() => {
+    setPlateHOpen(false);
+    if (plateHResumeRef.current) {
+      plateHResumeRef.current = false;
+      resumePlayback();
+    }
+  }, [resumePlayback]);
 
   const handleMorphMilestone = useCallback(() => {
     setShowCallouts(true);
@@ -627,6 +648,19 @@ export default function App() {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  handleOpenPlateH();
+                }}
+                onDoubleClick={(e) => e.stopPropagation()}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none border border-[#251b13]/55 bg-[#e9dfc9]/85 px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-[#251b13] transition-colors hover:border-[#9a3a22] hover:text-[#9a3a22] focus-visible:ring-2 focus-visible:ring-[#9a3a22] focus-visible:outline-none"
+              >
+                <MapIcon className="h-3 w-3 text-[#9a3a22]" />
+                <span>Peta Plat H</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
                   if (!isPausedRef.current) {
                     pausePlayback();
                   }
@@ -793,7 +827,7 @@ export default function App() {
               Ketuk di mana saja untuk memulai
             </p>
 
-            <div className="mt-5 flex justify-center">
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
               <button
                 type="button"
                 onClick={(e) => {
@@ -805,12 +839,25 @@ export default function App() {
                 <Film className="h-3.5 w-3.5" />
                 <span>Ekspor Video MP4</span>
               </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenPlateH();
+                }}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-none border border-[#251b13]/45 bg-[#e9dfc9]/85 px-4 py-2.5 text-xs font-bold whitespace-nowrap text-[#251b13] transition-colors hover:border-[#9a3a22] hover:text-[#9a3a22] focus-visible:ring-2 focus-visible:ring-[#9a3a22] focus-visible:outline-none"
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                <span>Lihat Peta Plat H</span>
+              </button>
             </div>
           </div>
         </div>
       )}
 
       <Mp4ExportModal open={mp4ModalOpen} onClose={() => setMp4ModalOpen(false)} />
+      <PlateHMap open={plateHOpen} onClose={handleClosePlateH} />
     </main>
   );
 }

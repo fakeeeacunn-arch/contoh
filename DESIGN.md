@@ -122,3 +122,23 @@ Berkas yang mengatur:
 - Tidak ada em dash di teks sumber.
 - Peta tetap tanpa lubang dan tanpa overlap yang terlihat.
 - Layout 16:9 dan 9:16 sama-sama enak dilihat.
+- Peta Plat H tetap memuat lima wilayah dan huruf A sampai E yang benar.
+
+## 11. Peta Plat H
+
+Peta ini menjelaskan kode registrasi H, bukan peta pemekaran Kendal.
+
+- Wilayah: Kota Semarang (A), Kota Salatiga (B), Kabupaten Semarang (C), Kabupaten Kendal (D), Kabupaten Demak (E).
+- Sumber kode: Peraturan Kapolri No. 7 Tahun 2021.
+- Batas: dataset resmi yang sama, BPS 2020 via OCHA COD-AB, CC BY 3.0 IGO.
+- Huruf utama ditampilkan besar di peta dan di legenda. Seri huruf lain hanya menjadi rujukan, bukan pengganti huruf utama.
+- Kendal satu-satunya wilayah dengan aksen rust dan arsir tipis.
+- Peta memakai bingkai ganda, panah utara, skala kilometer, dan label Laut Jawa.
+- Di layar sempit, peta boleh digeser horizontal. Jangan mengecilkan label sampai tidak terbaca.
+- Jangan mengarang poligon. Jalankan `npm run geo:plate-h` untuk regenerasi.
+
+Berkas yang mengatur:
+
+- `src/components/PlateHMap.tsx`
+- `src/data/plateHGeo.ts`
+- `scripts/geo/build-plate-h.cjs`
