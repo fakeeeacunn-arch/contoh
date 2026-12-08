@@ -2,10 +2,10 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Plate H map sheet. The five kota/kabupaten that share the H registration
- * prefix in Central Java, drawn from the same official BPS (2020) boundaries
- * published by OCHA on HDX (COD-AB Indonesia, CC BY 3.0 IGO) via
- * @nusawilayah/geo-data.
+ * Plate H map sheet. The six kota/kabupaten of the former Karesidenan Semarang
+ * (Kedungsepur), drawn from the same official BPS (2020) boundaries published
+ * by OCHA on HDX (COD-AB Indonesia, CC BY 3.0 IGO) via @nusawilayah/geo-data.
+ * Five still use the H prefix; Grobogan moved to K.
  */
 const GEO = path.join(
   __dirname,
@@ -56,6 +56,14 @@ const REGIONS = {
     kind: 'Kabupaten',
     series: ['J', 'N'],
   },
+  '33.15': {
+    id: 'grobogan',
+    letter: 'K',
+    formerLetter: 'H',
+    name: 'Kabupaten Grobogan',
+    kind: 'Kabupaten',
+    series: ['F', 'J', 'P', 'Z'],
+  },
 };
 
 // GeoJSON stores [lon, lat]; the rest of the script works in [lat, lon].
@@ -93,7 +101,7 @@ const largestRing = (feature) => {
 };
 
 const hFeatures = collection.features.filter((f) => REGIONS[f.properties.kode]);
-if (hFeatures.length !== 5) throw new Error(`expected 5 H regions, got ${hFeatures.length}`);
+if (hFeatures.length !== 6) throw new Error(`expected 6 Kedungsepur regions, got ${hFeatures.length}`);
 
 const hRings = new Map();
 for (const f of hFeatures) hRings.set(REGIONS[f.properties.kode].id, largestRing(f));
@@ -116,7 +124,7 @@ const kmLat = 110.57;
 const widthKm = (maxLon - minLon) * kmLon;
 const heightKm = (maxLat - minLat) * kmLat;
 
-const BOX = { x: 150, y: 34, w: 700, h: 560 };
+const BOX = { x: 90, y: 60, w: 820, h: 500 };
 const scale = Math.min(BOX.w / widthKm, BOX.h / heightKm);
 const drawW = widthKm * scale;
 const drawH = heightKm * scale;
@@ -229,12 +237,14 @@ for (const [code, region] of Object.entries(REGIONS)) {
   shapes[region.id] = chaikin(ring, 1);
 }
 
-// One bold silhouette around the whole H region, so the five areas read as a
-// single cartographic block instead of five unrelated polygons.
+// One bold silhouette around the five areas that still use H, so they read as
+// a single cartographic block. Grobogan is drawn separately with a dashed edge
+// because it now belongs to the K region.
 const pc = require('polygon-clipping');
 const closeRing = (ring) => [...ring, ring[0]];
+const currentRegions = Object.values(REGIONS).filter((region) => !region.formerLetter);
 const merged = pc.union(
-  ...Object.values(shapes).map((ring) => [[closeRing(ring)]]),
+  ...currentRegions.map((region) => [[closeRing(shapes[region.id])]]),
 );
 merged.sort((a, b) => ringArea(a[0]) - ringArea(b[0]));
 const outline = merged.map((poly) => {
@@ -252,11 +262,12 @@ for (const [id, ring] of Object.entries(shapes)) {
 // Hand-tuned label anchors so the plate badges sit inside the readable part of
 // each region and the Salatiga badge can use a leader line.
 const LABEL_OVERRIDES = {
-  'semarang-kota': [505, 250],
-  salatiga: [655, 505],
-  'semarang-kab': [520, 400],
-  kendal: [340, 268],
-  demak: [678, 178],
+  'semarang-kota': [392, 252],
+  salatiga: [540, 505],
+  'semarang-kab': [440, 410],
+  kendal: [250, 285],
+  demak: [528, 191],
+  grobogan: [712, 319],
 };
 for (const [id, pos] of Object.entries(LABEL_OVERRIDES)) labels[id] = pos;
 
@@ -267,7 +278,7 @@ const anchors = {
   ],
 };
 
-// The rest of Central Java becomes a pale context wash behind the five. Union
+// The rest of Central Java becomes a pale context wash behind the six. Union
 // every kabupaten ring so the wash reads as one landmass without digitisation
 // slivers or internal seams.
 const context = [];
@@ -302,6 +313,7 @@ out = out.replace(/\n$/, ';\n\n');
 out += 'export interface PlateHRegion {\n';
 out += '  id: PlateHRegionId;\n';
 out += '  letter: string;\n';
+out += '  formerLetter?: string;\n';
 out += '  name: string;\n';
 out += "  kind: 'Kota' | 'Kabupaten';\n";
 out += '  series: string[];\n';
@@ -314,6 +326,7 @@ for (const region of Object.values(REGIONS)) {
   out += '  {\n';
   out += `    id: '${region.id}',\n`;
   out += `    letter: '${region.letter}',\n`;
+  if (region.formerLetter) out += `    formerLetter: '${region.formerLetter}',\n`;
   out += `    name: '${region.name}',\n`;
   out += `    kind: '${region.kind}',\n`;
   out += `    series: ${fmtStr(region.series)},\n`;

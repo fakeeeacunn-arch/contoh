@@ -1,6 +1,6 @@
 {
-  "name": "Remix Petualangan Peta Kendal",
-  "description": "Peta sejarah interaktif pemekaran wilayah kecamatan Kabupaten Kendal dari sebelum 1976 hingga kini.",
+  "name": "Atlas Plat H Kedungsepur",
+  "description": "Peta dan penjelasan plat H untuk bekas Karesidenan Semarang: lima wilayah berplat H dan Grobogan yang kini berplat K.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

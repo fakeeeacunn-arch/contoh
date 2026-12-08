@@ -1,17 +1,17 @@
-# Ciri Khas Atlas Kendal
+# Ciri Khas Atlas Plat H
 
-Dokumen ini mengunci identitas visual dan aturan render yang sudah disepakati.
-Baca ini sebelum mengubah peta, warna, tipografi, subtitle, atau ekspor video.
+Dokumen ini mengunci identitas visual dan aturan konten aplikasi Plat H.
+Baca ini sebelum mengubah peta, warna, tipografi, atau teks.
 
 ## 1. Identitas inti
 
-Ini bukan dashboard modern. Ini atlas sejarah yang terasa seperti kertas survei lama.
+Ini atlas arsip, bukan dashboard modern.
 
 - Kertas vellum, bukan putih bersih.
 - Tinta cokelat gelap, bukan hitam pekat.
 - Satu aksen rust, bukan pelangi warna.
 - Huruf serif, bukan sans-serif UI.
-- Gerak sinematik tenang, bukan animasi riang.
+- Tenang, padat, dan editorial.
 
 ## 2. Palet
 
@@ -19,17 +19,17 @@ Ini bukan dashboard modern. Ini atlas sejarah yang terasa seperti kertas survei 
 | --- | --- |
 | Kertas | `#e9dfc9` |
 | Kertas dalam | `#dccdaf` |
+| Kertas pucat | `#efe5cf` |
 | Tinta | `#251b13` |
 | Aksen rust | `#9a3a22` |
 | Laut | `#5f7a74` |
-| Wash tetangga | `rgba(168, 158, 134, 0.97)` |
-| Kota Semarang | `rgba(152, 142, 119, 0.98)` |
+| Wash tetangga | `rgba(168, 158, 134, 0.26)` |
 
 Aturan:
 
-- Warna kecamatan selalu dimuted ke arah kertas lewat `archiveTone`.
+- Aksen rust hanya untuk penekanan: judul, tautan, Kendal, dan contoh plat.
+- Grobogan memakai kertas pucat dan garis putus, bukan warna kedua.
 - Jangan pakai gradient pelangi, glow neon, atau bayangan glossy.
-- Aksen rust hanya untuk hal yang benar-benar fokus: tahun, jumlah kecamatan, ring fokus, garis pemekaran.
 
 ## 3. Tipografi
 
@@ -38,107 +38,67 @@ Aturan:
 - Label peta selalu diberi halo kertas supaya terbaca di atas warna apa pun.
 - Jangan mengganti ke font UI modern.
 
-## 4. Peta
+## 4. Struktur halaman
 
-- Siluet kabupaten tebal dan tegas. Ini pembeda utama dari peta biasa.
-- Batas kecamatan dalam tipis, putus-putus, dan tenang.
-- Kecamatan harus menutup rapat: tanpa lubang, tanpa overlap yang kelihatan.
-- Tetangga tetap terbaca sebagai daratan, tapi tidak boleh mengalahkan Kendal.
-- Label kecamatan memakai pole of inaccessibility, bukan centroid mentah.
-- Label tetangga hanya muncul kalau muat di frame. Jangan memaksa label terpotong.
+- Header lengket: merek Plat H dan navigasi Peta, Wilayah, Grobogan, Membaca.
+- Hero: judul, ringkasan, contoh plat `H 1234 D`, dan statistik 6 wilayah, 5 berplat H, 1 pindah ke K.
+- Peta: lembar penuh dengan bingkai ganda.
+- Wilayah: enam kartu yang bisa diklik untuk menyorot peta.
+- Grobogan: panel perubahan H menjadi K.
+- Membaca: anatomi plat dan catatan penting.
+- Kedungsepur: definisi dan chip enam wilayah.
+- Footer: sumber dan kredit.
 
-Berkas yang mengatur:
+## 5. Peta Kedungsepur
 
-- `src/components/KendalMap.tsx`
-- `src/utils/staticGeoLayer.ts`
-- `src/data/kendalGeo.ts`
-- `scripts/geo/build.cjs`
-
-## 5. Sumber batas resmi
-
-Batas memakai data resmi, bukan poligon karangan.
-
-- Sumber: `@nusawilayah/geo-data`, batas BPS 2020 via OCHA HDX COD-AB.
-- Lisensi: CC BY 3.0 IGO.
-- Ngaliyan digabung ke Tugu agar tampil sebagai satu Kecamatan Tugu.
-- Kredit sumber tampil di footer aplikasi.
-
-Jangan mengganti sumber tanpa alasan kuat dan tanpa memperbarui kredit.
-
-## 6. Layout video
-
-### Lanskap 16:9
-
-- Untuk YouTube dan web.
-- Resolusi `1280 x 720` atau `1920 x 1080`.
-- Header di kiri atas, subtitle di bawah, peta di tengah.
-- Callout boleh berada di ruang peta karena masih ada margin.
-
-### TikTok 9:16
-
-- Untuk TikTok, Reels, dan Shorts.
-- Resolusi `720 x 1280` atau `1080 x 1920`.
-- Peta tidak boleh terpotong. Kamera diklem agar seluruh Kendal tetap terlihat.
-- Header diberi ruang aman di atas.
-- Subtitle diberi ruang aman di bawah, jauh dari UI TikTok.
-- Callout menjadi chip bertingkat di bawah peta, bukan balon di ruang peta.
-- Joni tidak boleh menutupi subtitle atau chip callout.
-- Label tetangga hanya digambar kalau benar-benar muat.
-
-Berkas yang mengatur:
-
-- `src/components/Mp4ExportModal.tsx`
-- `src/utils/mp4Exporter.ts`
-- `src/utils/mp4Renderer.ts`
-
-## 7. Aturan subtitle
-
-- Subtitle kata demi kata, bukan blok teks statis.
-- Kata yang sedang diucapkan memakai warna hangat `#f0b49a`.
-- Kata yang sudah diucapkan memakai kertas terang `#f7f0e2`.
-- Kata yang belum diucapkan redup.
-- Selalu ada garis progres per kalimat.
-
-## 8. Larangan
-
-- Jangan memakai em dash di teks sumber.
-- Jangan menambah warna aksen kedua.
-- Jangan menghapus tekstur kertas atau halo label.
-- Jangan membuat batas kecamatan menjadi tebal semua. Siluet kabupaten harus tetap lebih kuat.
-- Jangan mengorbankan keterbacaan label demi animasi.
-
-## 9. Prinsip gerak
-
-- Morph batas terasa seperti tinta menyebar, bukan slide UI.
-- Satu fokus per era.
-- Callout muncul sekali, tidak berdenyut terus.
-- Joni bergerak halus dan menunjuk target, bukan melompat.
-
-## 10. Cek sebelum selesai
-
-- `npx tsc --noEmit` lolos.
-- `npm run build` lolos.
-- Tidak ada file MP4 sementara yang ditinggal.
-- Tidak ada em dash di teks sumber.
-- Peta tetap tanpa lubang dan tanpa overlap yang terlihat.
-- Layout 16:9 dan 9:16 sama-sama enak dilihat.
-- Peta Plat H tetap memuat lima wilayah dan huruf A sampai E yang benar.
-
-## 11. Peta Plat H
-
-Peta ini menjelaskan kode registrasi H, bukan peta pemekaran Kendal.
-
-- Wilayah: Kota Semarang (A), Kota Salatiga (B), Kabupaten Semarang (C), Kabupaten Kendal (D), Kabupaten Demak (E).
-- Sumber kode: Peraturan Kapolri No. 7 Tahun 2021.
-- Batas: dataset resmi yang sama, BPS 2020 via OCHA COD-AB, CC BY 3.0 IGO.
-- Huruf utama ditampilkan besar di peta dan di legenda. Seri huruf lain hanya menjadi rujukan, bukan pengganti huruf utama.
+- Enam wilayah: Kota Semarang (A), Kota Salatiga (B), Kabupaten Semarang (C), Kabupaten Kendal (D), Kabupaten Demak (E), dan Kabupaten Grobogan (dulu H, kini K).
+- Lima wilayah H digambar utuh dengan siluet tebal.
+- Grobogan digambar dengan kertas pucat dan garis putus.
 - Kendal satu-satunya wilayah dengan aksen rust dan arsir tipis.
+- Label memakai badge `H` dan huruf besar. Grobogan memakai badge `K` dengan catatan `DULU H`.
+- Salatiga memakai garis penunjuk karena wilayahnya kecil.
 - Peta memakai bingkai ganda, panah utara, skala kilometer, dan label Laut Jawa.
 - Di layar sempit, peta boleh digeser horizontal. Jangan mengecilkan label sampai tidak terbaca.
 - Jangan mengarang poligon. Jalankan `npm run geo:plate-h` untuk regenerasi.
 
-Berkas yang mengatur:
+## 6. Aturan konten
 
-- `src/components/PlateHMap.tsx`
+- H adalah kode wilayah bekas Karesidenan Semarang, bukan singkatan nama daerah.
+- Lima wilayah masih berplat H. Grobogan sudah pindah ke K dengan seri K-F, K-J, K-P, dan K-Z.
+- Kedungsepur adalah akronim Kendal, Demak, Ungaran (Kabupaten Semarang), Salatiga, Semarang, dan Purwodadi (Grobogan).
+- Huruf paling belakang menandai kota atau kabupaten. Huruf lain dalam deret dipakai untuk seri nomor berikutnya.
+- Jangan mengarang huruf lama Grobogan. Cukup sebut bahwa Grobogan dulu berplat H.
+- Sumber kode: Peraturan Kapolri No. 7 Tahun 2021.
+- Sumber batas: BPS 2020 via OCHA COD-AB, CC BY 3.0 IGO, melalui `@nusawilayah/geo-data`.
+
+## 7. Larangan
+
+- Jangan memakai em dash di teks sumber.
+- Jangan menambah warna aksen kedua.
+- Jangan menghapus tekstur kertas atau halo label.
+- Jangan membuat Grobogan terlihat seperti wilayah H yang masih aktif.
+- Jangan mengorbankan keterbacaan label demi animasi.
+- Jangan mengganti sumber batas tanpa memperbarui kredit.
+
+## 8. Cek sebelum selesai
+
+- `npx tsc --noEmit` lolos.
+- `npm run build` lolos.
+- Tidak ada em dash di teks sumber.
+- Peta memuat enam wilayah, lima badge H yang benar, dan Grobogan bergaris putus.
+- Peta tetap tanpa lubang dan tanpa overlap yang terlihat.
+- Desktop dan layar sempit sama-sama enak dibaca.
+- Sumber dan kredit tampil di footer.
+
+## 9. Berkas yang mengatur
+
+- `src/App.tsx`
+- `src/components/PlateHPage.tsx`
+- `src/components/PlateHSheet.tsx`
 - `src/data/plateHGeo.ts`
 - `scripts/geo/build-plate-h.cjs`
+- `src/index.css`
+
+## 10. Arsip lama
+
+Berkas cerita Kendal dan ekspor video lama masih tersimpan di repo, tetapi bukan bagian dari aplikasi saat ini. Jangan menghapusnya tanpa izin.
