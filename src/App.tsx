@@ -1,5 +1,5 @@
-import { PlateHPage } from './components/PlateHPage';
+import { PlateHStudio } from './components/PlateHStudio';
 
 export default function App() {
-  return <PlateHPage />;
+  return <PlateHStudio />;
 }

@@ -38,17 +38,15 @@ Aturan:
 - Label peta selalu diberi halo kertas supaya terbaca di atas warna apa pun.
 - Jangan mengganti ke font UI modern.
 
-## 4. Struktur halaman
+## 4. Struktur studio video
 
-- Header lengket: merek Plat H dan navigasi Peta, Wilayah, Grobogan, Membaca.
-- Hero: judul, ringkasan, contoh plat `H 1234 D`, dan statistik 6 wilayah, 5 berplat H, 1 pindah ke K.
-- Peta: lembar penuh dengan bingkai ganda.
-- Kontrol peta lengket: tombol putar tur, langkah A sampai K, tombol semua wilayah, dan keterangan wilayah aktif.
-- Wilayah: enam kartu yang bisa diklik untuk menyorot peta.
-- Grobogan: panel perubahan H menjadi K.
-- Membaca: anatomi plat dan catatan penting.
-- Kedungsepur: definisi dan chip enam wilayah.
-- Footer: sumber dan kredit.
+- Header ringkas: merek Plat H Studio dan identitas Kedungsepur.
+- Hero: judul studio dan satu paragraf pendek tentang peta bergerak, narasi, dan subtitle.
+- Pratinjau: kanvas 16:9 atau 9:16, tombol putar, penggeser waktu, dan pemilih bab.
+- Ekspor: format, resolusi, frame, pilihan narasi, tombol buat MP4, progres, dan hasil video.
+- Naskah: daftar bab beserta kalimat subtitle yang dibacakan.
+- Footer: sumber batas dan sumber kode wilayah.
+- Halaman atlas panjang yang lama tidak ditampilkan lagi, tetapi berkasnya tetap diarsipkan.
 
 ## 5. Peta Kedungsepur
 
@@ -103,18 +101,42 @@ Aturan:
 - Peta tetap tanpa lubang dan tanpa overlap yang terlihat.
 - Desktop dan layar sempit sama-sama enak dibaca.
 - Tur dan kamera berjalan tanpa error.
+- Pratinjau 16:9 dan 9:16 sama-sama memuat peta, judul, plat, dan subtitle.
+- Narasi siap, subtitle berganti mengikuti timing audio, dan video punya trek AAC.
+- Ekspor MP4 menghasilkan H.264 dengan durasi yang sama dengan pratinjau.
 - Animasi mati dengan rapi saat `prefers-reduced-motion` aktif.
 - Sumber dan kredit tampil di footer.
 
-## 10. Berkas yang mengatur
+## 10. Studio video dan narasi
+
+- Video dirender dari kanvas, bukan rekaman DOM, supaya kamera dan subtitle presisi per frame.
+- Format wajib: 16:9 (1280x720 atau 1920x1080) dan 9:16 (720x1280 atau 1080x1920).
+- Sembilan bab: intro, huruf H, Kota Semarang, Kota Salatiga, Kabupaten Semarang, Kendal, Demak, Grobogan, dan penutup.
+- Narasi memakai `/api/tts` dengan suara dan gaya yang sama seperti atlas lama.
+- Satu chunk naskah adalah satu kalimat subtitle. Subtitle mengikuti timing audio, bukan tebakan durasi.
+- Subtitle memakai pita kertas, tinta cokelat, dan garis rust. Maksimal dua baris di 16:9 dan tiga baris di 9:16.
+- Di 16:9, judul dan indeks wilayah berada di rel kiri. Di 9:16, judul di atas peta, plat di bawah peta, dan catatan di bawah plat.
+- Badge peta berukuran tetap di layar, tidak ikut membesar saat kamera zoom.
+- Salatiga boleh memakai zoom lebih dekat karena wilayahnya kecil.
+- Grobogan tetap memakai kertas pucat dan garis putus. Badge berubah dari H ke K dengan coretan rust.
+- Pratinjau memutar narasi yang sama dengan hasil ekspor. Jika narasi gagal, pratinjau tetap berjalan tanpa suara.
+- Hormati `prefers-reduced-motion` di antarmuka. Video tetap dapat diekspor.
+
+## 11. Berkas yang mengatur
 
 - `src/App.tsx`
+- `src/components/PlateHStudio.tsx`
 - `src/components/PlateHPage.tsx`
 - `src/components/PlateHSheet.tsx`
 - `src/data/plateHGeo.ts`
+- `src/data/plateHVideoScript.ts`
+- `src/utils/plateHVideoRenderer.ts`
+- `src/utils/plateHVideoExporter.ts`
+- `src/utils/sound.ts`
+- `server.ts`
 - `scripts/geo/build-plate-h.cjs`
 - `src/index.css`
 
-## 11. Arsip lama
+## 12. Arsip lama
 
 Berkas cerita Kendal dan ekspor video lama masih tersimpan di repo, tetapi bukan bagian dari aplikasi saat ini. Jangan menghapusnya tanpa izin.
