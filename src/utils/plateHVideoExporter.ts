@@ -16,6 +16,7 @@ import {
   analyzeAudioBufferSentenceTimings,
   fetchAiNarrationAudio,
 } from './sound';
+import { NARRATOR_TTS_MODEL } from './narrationProsody';
 
 export type VideoResolution = '720p' | '1080p';
 export type VideoFps = 24 | 30;
@@ -160,25 +161,82 @@ interface LoadedNarration {
   buffer: AudioBuffer | null;
   duration: number;
   failed: boolean;
+  model: string | null;
 }
+
+// Satu model suara untuk seluruh video. Kalau model utama gagal di tengah
+// jalan, seluruh bab dibuat ulang dengan model cadangan, bukan dicampur.
+const NARRATION_MODEL_ORDER = Array.from(
+  new Set([
+    NARRATOR_TTS_MODEL,
+    'gemini-2.5-flash-preview-tts',
+    'gemini-3.8-flash-tts',
+    'gemini-3.8-live',
+  ]),
+);
 
 async function loadNarration(
   scene: VideoScene,
+  model: string,
   signal?: AbortSignal,
 ): Promise<LoadedNarration> {
   const fallbackDuration = estimateNarrationDuration(scene);
   try {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const payload = await fetchAiNarrationAudio(narrationOf(scene));
+    const payload = await fetchAiNarrationAudio(narrationOf(scene), model, true);
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (payload.model && payload.model !== model) {
+      return { buffer: null, duration: fallbackDuration, failed: true, model: payload.model };
+    }
     const copy = new Uint8Array(payload.bytes.byteLength);
     copy.set(payload.bytes);
     const buffer = await getDecodeContext().decodeAudioData(copy.buffer);
-    return { buffer, duration: buffer.duration, failed: false };
+    return {
+      buffer,
+      duration: buffer.duration,
+      failed: false,
+      model,
+    };
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    return { buffer: null, duration: fallbackDuration, failed: true };
+    return { buffer: null, duration: fallbackDuration, failed: true, model: null };
   }
+}
+
+async function loadAllNarration(
+  model: string,
+  label: string,
+  onProgress: (progress: PlateHExportProgress) => void,
+  signal?: AbortSignal,
+): Promise<{ loaded: LoadedNarration[]; ok: boolean }> {
+  const loaded: LoadedNarration[] = new Array(PLATE_H_SCENES.length);
+  let nextIndex = 0;
+  let completed = 0;
+  let failed = false;
+
+  const worker = async () => {
+    while (!failed) {
+      const index = nextIndex++;
+      if (index >= PLATE_H_SCENES.length) return;
+      const scene = PLATE_H_SCENES[index];
+      loaded[index] = await loadNarration(scene, model, signal);
+      if (loaded[index].failed) {
+        failed = true;
+        return;
+      }
+      completed++;
+      onProgress({
+        phase: 'audio',
+        progress: 0.02 + (completed / PLATE_H_SCENES.length) * 0.16,
+        message: `${label} ${completed} / ${PLATE_H_SCENES.length}: ${scene.title}`,
+      });
+    }
+  };
+
+  // Satu permintaan pada satu waktu supaya kuota suara tidak jebol di tengah
+  // video. Cache membuat pengambilan ulang tetap cepat.
+  await worker();
+  return { loaded, ok: !failed && completed === PLATE_H_SCENES.length };
 }
 
 async function buildTimeline(
@@ -187,7 +245,6 @@ async function buildTimeline(
   signal?: AbortSignal,
 ): Promise<{ timeline: VideoTimeline; mixed: AudioBuffer; usedFallbackAudio: boolean }> {
   const loaded: LoadedNarration[] = new Array(PLATE_H_SCENES.length);
-  let completed = 0;
   let usedFallbackAudio = false;
 
   if (narration) {
@@ -197,29 +254,52 @@ async function buildTimeline(
       message: 'Menyiapkan suara narasi...',
     });
 
-    let nextIndex = 0;
-    const worker = async () => {
-      while (nextIndex < PLATE_H_SCENES.length) {
-        const index = nextIndex++;
-        const scene = PLATE_H_SCENES[index];
-        loaded[index] = await loadNarration(scene, signal);
-        if (loaded[index].failed) usedFallbackAudio = true;
-        completed++;
+    let loadedScenes: LoadedNarration[] | null = null;
+    let modelIndex = 0;
+
+    for (const model of NARRATION_MODEL_ORDER) {
+      modelIndex++;
+      const attempt = await loadAllNarration(
+        model,
+        modelIndex === 1 ? 'Narasi' : 'Narasi ulang',
+        onProgress,
+        signal,
+      );
+      if (attempt.ok) {
+        loadedScenes = attempt.loaded;
+        break;
+      }
+      if (modelIndex < NARRATION_MODEL_ORDER.length) {
         onProgress({
           phase: 'audio',
-          progress: 0.02 + (completed / PLATE_H_SCENES.length) * 0.18,
-          message: `Narasi ${completed} / ${PLATE_H_SCENES.length}: ${scene.title}`,
+          progress: 0.02,
+          message: 'Menyamakan suara narasi, mencoba model lain...',
         });
       }
-    };
+    }
 
-    await Promise.all([worker(), worker(), worker()]);
+    if (loadedScenes) {
+      loadedScenes.forEach((item, index) => {
+        loaded[index] = item;
+      });
+    } else {
+      usedFallbackAudio = true;
+      PLATE_H_SCENES.forEach((scene, index) => {
+        loaded[index] = {
+          buffer: null,
+          duration: estimateNarrationDuration(scene),
+          failed: true,
+          model: null,
+        };
+      });
+    }
   } else {
     PLATE_H_SCENES.forEach((scene, index) => {
       loaded[index] = {
         buffer: null,
         duration: estimateNarrationDuration(scene),
         failed: false,
+        model: null,
       };
     });
     onProgress({

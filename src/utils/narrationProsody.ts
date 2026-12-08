@@ -1,5 +1,12 @@
 export const NARRATOR_VOICE_NAME = 'Puck';
-export const NARRATOR_PROSODY_VERSION = 'v2-human-flagship';
+export const NARRATOR_PROSODY_VERSION = 'v3-consistent-narrator';
+
+/**
+ * Satu model suara untuk seluruh video. Eksportir memakai model ini di semua
+ * bab. Kalau satu bab gagal, seluruh video dibuat ulang dengan model cadangan
+ * supaya warna suara tidak pernah tercampur.
+ */
+export const NARRATOR_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 
 export const NARRATOR_VOICE_STYLE =
   'Natural, warm, relaxed young Indonesian male tour guide chatting casually with a friend. Speak in authentic everyday Indonesian conversational cadence with soft natural breath pauses between sentences, gentle smiling warmth, varied human pitch, unhurried storytelling rhythm, and zero robotic or formal announcer stiffness.';

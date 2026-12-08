@@ -10,6 +10,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   NARRATOR_PROSODY_VERSION,
+  NARRATOR_TTS_MODEL,
   NARRATOR_VOICE_NAME,
   NARRATOR_VOICE_STYLE,
   buildNaturalSpokenNarration,
@@ -27,6 +28,7 @@ const DISK_CACHE_DIR = path.resolve(__dirname, '.tts-cache');
 interface CachedAudio {
   audioBase64: string;
   mimeType: string;
+  model: string;
 }
 
 const ttsCache = new Map<string, CachedAudio>();
@@ -93,7 +95,11 @@ function wrapPcmWithWavHeader(
   return Buffer.concat([header, pcm]);
 }
 
-function normalizeToPlayableWav(base64Data: string, rawMimeType?: string): CachedAudio {
+function normalizeToPlayableWav(
+  base64Data: string,
+  rawMimeType: string | undefined,
+  model: string,
+): CachedAudio {
   const buf = Buffer.from(base64Data, 'base64');
   const hasRiffHeader =
     buf.length >= 12 &&
@@ -101,7 +107,7 @@ function normalizeToPlayableWav(base64Data: string, rawMimeType?: string): Cache
     buf.subarray(8, 12).toString('ascii') === 'WAVE';
 
   if (hasRiffHeader) {
-    return { audioBase64: base64Data, mimeType: 'audio/wav' };
+    return { audioBase64: base64Data, mimeType: 'audio/wav', model };
   }
 
   const rateMatch = rawMimeType?.match(/rate=(\d+)/i);
@@ -110,6 +116,7 @@ function normalizeToPlayableWav(base64Data: string, rawMimeType?: string): Cache
   return {
     audioBase64: wavBuf.toString('base64'),
     mimeType: 'audio/wav',
+    model,
   };
 }
 
@@ -122,7 +129,18 @@ async function readDiskCache(hash: string): Promise<CachedAudio | null> {
     const wavPath = path.join(DISK_CACHE_DIR, `${hash}.wav`);
     const buf = await fs.readFile(wavPath);
     if (buf.length > 44 && buf.subarray(0, 4).toString('ascii') === 'RIFF') {
-      return { audioBase64: buf.toString('base64'), mimeType: 'audio/wav' };
+      let model = 'unknown';
+      try {
+        const meta = JSON.parse(
+          await fs.readFile(path.join(DISK_CACHE_DIR, `${hash}.json`), 'utf8'),
+        ) as { model?: string };
+        if (typeof meta.model === 'string' && meta.model.trim()) {
+          model = meta.model.trim();
+        }
+      } catch {
+        // Older cache entries do not have a model sidecar.
+      }
+      return { audioBase64: buf.toString('base64'), mimeType: 'audio/wav', model };
     }
   } catch {
     // Cache miss
@@ -135,6 +153,11 @@ async function writeDiskCache(hash: string, audio: CachedAudio): Promise<void> {
     await fs.mkdir(DISK_CACHE_DIR, { recursive: true });
     const wavPath = path.join(DISK_CACHE_DIR, `${hash}.wav`);
     await fs.writeFile(wavPath, Buffer.from(audio.audioBase64, 'base64'));
+    await fs.writeFile(
+      path.join(DISK_CACHE_DIR, `${hash}.json`),
+      JSON.stringify({ model: audio.model }),
+      'utf8',
+    );
   } catch {
     // Non-fatal disk cache write failure
   }
@@ -170,7 +193,7 @@ async function requestGeminiTtsV1Alpha(
     throw new Error(`Model ${model} mengembalikan respons audio kosong.`);
   }
 
-  return normalizeToPlayableWav(part.data, part.mimeType);
+  return normalizeToPlayableWav(part.data, part.mimeType, model);
 }
 
 async function requestGemini25Tts(text: string, voiceName: string): Promise<CachedAudio> {
@@ -193,7 +216,7 @@ async function requestGemini25Tts(text: string, voiceName: string): Promise<Cach
     throw new Error('Model cadangan 2.5 TTS mengembalikan respons audio kosong.');
   }
 
-  return normalizeToPlayableWav(part.data, part.mimeType);
+  return normalizeToPlayableWav(part.data, part.mimeType, 'gemini-2.5-flash-preview-tts');
 }
 
 async function requestGeminiLiveTts(text: string, voiceName: string): Promise<CachedAudio> {
@@ -230,12 +253,16 @@ async function requestGeminiLiveTts(text: string, voiceName: string): Promise<Ca
         return;
       }
       const wavBuf = wrapPcmWithWavHeader(Buffer.concat(pcmChunks), 24000, 1, 16);
-      resolve({ audioBase64: wavBuf.toString('base64'), mimeType: 'audio/wav' });
+      resolve({
+        audioBase64: wavBuf.toString('base64'),
+        mimeType: 'audio/wav',
+        model: 'gemini-3.8-live',
+      });
     };
 
     const timeoutId = setTimeout(() => {
       finishError(new Error('Batas waktu pembuatan audio Live API tercapai.'));
-    }, 20000);
+    }, 60000);
 
     ai.live
       .connect({
@@ -291,20 +318,44 @@ async function requestGeminiLiveTts(text: string, voiceName: string): Promise<Ca
   });
 }
 
+function ttsRunnerFor(
+  model: string,
+  spokenPrimary: string,
+  spokenBackup: string,
+  voiceName: string,
+  style: string,
+): () => Promise<CachedAudio> {
+  if (model === 'gemini-3.8-flash-tts' || model === 'gemini-3.8-flash-lite-tts') {
+    return () => requestGeminiTtsV1Alpha(model, spokenPrimary, voiceName, style);
+  }
+  if (model === 'gemini-2.5-flash-preview-tts') {
+    return () => requestGemini25Tts(spokenBackup, voiceName);
+  }
+  if (model === 'gemini-3.8-live') {
+    return () => requestGeminiLiveTts(spokenBackup, voiceName);
+  }
+  return () => requestGeminiTtsV1Alpha('gemini-3.8-flash-tts', spokenPrimary, voiceName, style);
+}
+
 async function generateTtsAudio(
   text: string,
   voiceName: string,
   style: string,
+  preferredModel: string = NARRATOR_TTS_MODEL,
+  strict = false,
 ): Promise<CachedAudio> {
-  const cacheKey = `${NARRATOR_PROSODY_VERSION}::${voiceName}::${style}::${text}`;
+  const cacheKey = `${NARRATOR_PROSODY_VERSION}::${preferredModel}::${voiceName}::${style}::${text}`;
   const memCached = ttsCache.get(cacheKey);
   if (memCached) {
-    return memCached;
+    if (!strict || memCached.model === preferredModel) {
+      return memCached;
+    }
+    ttsCache.delete(cacheKey);
   }
 
   const hash = getCacheHash(cacheKey);
   const diskCached = await readDiskCache(hash);
-  if (diskCached) {
+  if (diskCached && (!strict || diskCached.model === preferredModel)) {
     ttsCache.set(cacheKey, diskCached);
     return diskCached;
   }
@@ -318,52 +369,51 @@ async function generateTtsAudio(
   const spokenPrimary = flagshipText || text;
   const spokenBackup = fallbackText || text;
 
+  const fallbackModels = strict
+    ? []
+    : [
+        'gemini-3.8-flash-tts',
+        'gemini-3.8-flash-lite-tts',
+        'gemini-2.5-flash-preview-tts',
+        'gemini-3.8-live',
+      ].filter((model) => model !== preferredModel);
+
   const job = (async () => {
-    const runners: { name: string; run: () => Promise<CachedAudio> }[] = [
-      {
-        name: 'gemini-3.8-flash-tts',
-        run: () =>
-          requestGeminiTtsV1Alpha('gemini-3.8-flash-tts', spokenPrimary, voiceName, style),
-      },
-      {
-        name: 'gemini-3.8-flash-lite-tts',
-        run: () =>
-          requestGeminiTtsV1Alpha('gemini-3.8-flash-lite-tts', spokenBackup, voiceName, style),
-      },
-      {
-        name: 'gemini-2.5-flash-preview-tts',
-        run: () => requestGemini25Tts(spokenBackup, voiceName),
-      },
-      {
-        name: 'gemini-3.8-live',
-        run: () => requestGeminiLiveTts(spokenBackup, voiceName),
-      },
-    ];
+    const runners = [preferredModel, ...fallbackModels].map((model) => ({
+      name: model,
+      run: ttsRunnerFor(model, spokenPrimary, spokenBackup, voiceName, style),
+    }));
 
     let lastErr: unknown;
+    const maxAttempts = strict ? 3 : 2;
 
     for (const runner of runners) {
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
         try {
           const result = await runner.run();
-          if (ttsCache.size >= MAX_CACHE_ENTRIES) {
-            const oldestKey = ttsCache.keys().next().value;
-            if (oldestKey) ttsCache.delete(oldestKey);
+          // Jangan pernah menyimpan suara model cadangan di bawah kunci model
+          // yang diminta. Kalau tersimpan, permintaan berikutnya akan memakai
+          // warna suara berbeda tanpa terlihat.
+          if (!strict || result.model === preferredModel) {
+            if (ttsCache.size >= MAX_CACHE_ENTRIES) {
+              const oldestKey = ttsCache.keys().next().value;
+              if (oldestKey) ttsCache.delete(oldestKey);
+            }
+            ttsCache.set(cacheKey, result);
+            await writeDiskCache(hash, result);
           }
-          ttsCache.set(cacheKey, result);
-          await writeDiskCache(hash, result);
           return result;
         } catch (err) {
           lastErr = err;
           if (isAuthError(err)) {
             throw err;
           }
-          // Do not retry daily quota exhaustion on the same model — move immediately to backup model
+          // Do not retry daily quota exhaustion on the same model, move immediately to backup model
           if (isQuotaError(err)) {
             break;
           }
-          if (attempt === 0) {
-            await sleep(450);
+          if (attempt < maxAttempts - 1) {
+            await sleep(strict ? 2200 : 450);
           }
         }
       }
@@ -394,6 +444,11 @@ async function startServer() {
       typeof req.body?.style === 'string' && req.body.style.trim()
         ? req.body.style.trim()
         : DEFAULT_STYLE;
+    const model =
+      typeof req.body?.model === 'string' && req.body.model.trim()
+        ? req.body.model.trim()
+        : NARRATOR_TTS_MODEL;
+    const strict = req.body?.strict === true;
 
     if (!rawText) {
       res.status(400).json({ error: 'Teks narasi tidak boleh kosong.' });
@@ -406,7 +461,7 @@ async function startServer() {
     }
 
     try {
-      const result = await generateTtsAudio(rawText, voiceName, style);
+      const result = await generateTtsAudio(rawText, voiceName, style, model, strict);
       res.json(result);
     } catch (err) {
       if (isQuotaError(err)) {

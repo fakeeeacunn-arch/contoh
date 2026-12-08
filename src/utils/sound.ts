@@ -1,4 +1,8 @@
-import { NARRATOR_VOICE_NAME, NARRATOR_VOICE_STYLE } from './narrationProsody';
+import {
+  NARRATOR_TTS_MODEL,
+  NARRATOR_VOICE_NAME,
+  NARRATOR_VOICE_STYLE,
+} from './narrationProsody';
 
 let audioCtx: AudioContext | null = null;
 let activeAudioEl: HTMLAudioElement | null = null;
@@ -28,7 +32,11 @@ interface CachedAudioPayload {
   bytes: Uint8Array;
   mimeType: string;
   blobUrl: string;
+  model: string;
 }
+
+const narrationCacheKey = (text: string, model: string): string =>
+  `${model}::${text}`;
 
 export interface SentenceTiming {
   text: string;
@@ -312,7 +320,11 @@ function decodeBase64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-async function fetchTtsOnce(text: string): Promise<CachedAudioPayload> {
+async function fetchTtsOnce(
+  text: string,
+  model: string = NARRATOR_TTS_MODEL,
+  strict = false,
+): Promise<CachedAudioPayload> {
   const res = await fetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -320,12 +332,15 @@ async function fetchTtsOnce(text: string): Promise<CachedAudioPayload> {
       text,
       voiceName: NARRATOR_VOICE_NAME,
       style: NARRATOR_VOICE_STYLE,
+      model,
+      strict,
     }),
   });
 
   const data = (await res.json().catch(() => ({}))) as {
     audioBase64?: string;
     mimeType?: string;
+    model?: string;
     error?: string;
   };
 
@@ -342,22 +357,28 @@ async function fetchTtsOnce(text: string): Promise<CachedAudioPayload> {
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: mimeType });
   const blobUrl = URL.createObjectURL(blob);
 
-  return { bytes, mimeType, blobUrl };
+  return { bytes, mimeType, blobUrl, model: data.model || model };
 }
 
-export async function fetchAiNarrationAudio(text: string): Promise<CachedAudioPayload> {
-  const cached = audioPayloadCache.get(text);
+export async function fetchAiNarrationAudio(
+  text: string,
+  model: string = NARRATOR_TTS_MODEL,
+  strict = false,
+): Promise<CachedAudioPayload> {
+  const key = narrationCacheKey(text, strict ? `${model}::strict` : model);
+  const cached = audioPayloadCache.get(key);
   if (cached) return cached;
 
-  const existing = audioFetchInFlight.get(text);
+  const existing = audioFetchInFlight.get(key);
   if (existing) return existing;
 
   const job = (async () => {
     let lastErr: unknown;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const attempts = strict ? 2 : 2;
+    for (let attempt = 0; attempt < attempts; attempt++) {
       try {
-        const payload = await fetchTtsOnce(text);
-        audioPayloadCache.set(text, payload);
+        const payload = await fetchTtsOnce(text, model, strict);
+        audioPayloadCache.set(key, payload);
         return payload;
       } catch (err) {
         lastErr = err;
@@ -365,24 +386,25 @@ export async function fetchAiNarrationAudio(text: string): Promise<CachedAudioPa
         if (status === 429 || status === 401 || status === 403 || status === 400) {
           break;
         }
-        if (attempt === 0) {
-          await new Promise((r) => setTimeout(r, 700));
+        if (attempt < attempts - 1) {
+          await new Promise((r) => setTimeout(r, strict ? 1600 : 700));
         }
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error('Gagal menghubungi layanan suara AI.');
   })();
 
-  audioFetchInFlight.set(text, job);
+  audioFetchInFlight.set(key, job);
   try {
     return await job;
   } finally {
-    audioFetchInFlight.delete(text);
+    audioFetchInFlight.delete(key);
   }
 }
 
 export function prefetchAiNarration(text: string): void {
-  if (!text || audioPayloadCache.has(text) || audioFetchInFlight.has(text)) return;
+  const key = narrationCacheKey(text, NARRATOR_TTS_MODEL);
+  if (!text || audioPayloadCache.has(key) || audioFetchInFlight.has(key)) return;
   fetchAiNarrationAudio(text)
     .then(async (payload) => {
       const ctx = getAudioContext();

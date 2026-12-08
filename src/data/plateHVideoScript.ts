@@ -14,15 +14,32 @@ export interface VideoScene {
 // Satu chunk adalah satu kalimat subtitle. Narasi dibacakan dari kalimat yang digabung.
 export const PLATE_H_SCENES: VideoScene[] = [
   {
-    id: 'intro',
+    id: 'pembuka',
+    focus: null,
+    kicker: 'Pembuka',
+    title: 'Peta di jalan',
+    code: 'H · K',
+    note: 'Tiga huruf di kaca spion.',
+    chunks: [
+      'Coba ingat plat nomor yang paling sering kamu lihat di jalan.',
+      'Di Jawa Tengah, huruf pertama bercerita tentang tempat.',
+      'Huruf H menunjuk bekas Karesidenan Semarang.',
+      'Peta ini membacanya untukmu, wilayah demi wilayah.',
+    ],
+    hold: 0.4,
+  },
+  {
+    id: 'kedungsepur',
     focus: null,
     kicker: 'Atlas kode wilayah',
     title: 'Kedungsepur',
     code: '6 wilayah',
     note: 'Enam wilayah, satu bekas karesidenan.',
     chunks: [
-      'Ini peta enam wilayah di bekas Karesidenan Semarang.',
-      'Orang menyebutnya Kedungsepur.',
+      'Enam wilayah bergabung dalam satu nama, Kedungsepur.',
+      'Kendal, Demak, Ungaran, Salatiga, Semarang, dan Purwodadi.',
+      'Joni, pemandu peta kita, akan menuntun dari kota ke kabupaten.',
+      'Setiap wilayah punya huruf, dan setiap huruf punya seri.',
     ],
     hold: 0.3,
   },
@@ -36,6 +53,8 @@ export const PLATE_H_SCENES: VideoScene[] = [
     chunks: [
       'Huruf H di depan plat menandai wilayah ini.',
       'Huruf paling belakang menandai kota atau kabupatennya.',
+      'Huruf lain dalam deret dipakai untuk seri nomor berikutnya.',
+      'Mari kita buka satu per satu.',
     ],
   },
   {
@@ -48,6 +67,7 @@ export const PLATE_H_SCENES: VideoScene[] = [
     chunks: [
       'Kota Semarang memakai kode H-A.',
       'Ibu kota Jawa Tengah ini punya seri paling banyak.',
+      'Serinya F, G, H, P, Q, R, S, W, Y, dan Z.',
     ],
   },
   {
@@ -60,6 +80,7 @@ export const PLATE_H_SCENES: VideoScene[] = [
     chunks: [
       'Kota Salatiga memakai kode H-B.',
       'Wilayahnya kecil, jadi diberi garis penunjuk.',
+      'Serinya K, O, dan T.',
     ],
   },
   {
@@ -72,6 +93,7 @@ export const PLATE_H_SCENES: VideoScene[] = [
     chunks: [
       'Kabupaten Semarang memakai kode H-C.',
       'Pusatnya di Ungaran, bagian dari nama Kedungsepur.',
+      'Serinya I, L, dan V.',
     ],
   },
   {
@@ -84,6 +106,7 @@ export const PLATE_H_SCENES: VideoScene[] = [
     chunks: [
       'Kabupaten Kendal memakai kode H-D.',
       'Di peta ini, Kendal ditandai dengan arsir rust.',
+      'Serinya M dan U.',
     ],
   },
   {
@@ -96,6 +119,7 @@ export const PLATE_H_SCENES: VideoScene[] = [
     chunks: [
       'Kabupaten Demak memakai kode H-E.',
       'Wilayahnya berada di pesisir utara.',
+      'Serinya J dan N.',
     ],
   },
   {
@@ -107,7 +131,8 @@ export const PLATE_H_SCENES: VideoScene[] = [
     note: 'Beralih dari H ke K.',
     chunks: [
       'Kabupaten Grobogan dulu berplat H.',
-      'Sekarang Grobogan memakai kode K, dengan seri K-F, K-J, K-P, dan K-Z.',
+      'Sekarang Grobogan memakai kode K.',
+      'Serinya K-F, K-J, K-P, dan K-Z.',
     ],
     hold: 0.5,
   },

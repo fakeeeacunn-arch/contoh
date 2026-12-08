@@ -67,6 +67,7 @@ Aturan:
 - Tur berjalan berurutan: Kota Semarang, Salatiga, Kabupaten Semarang, Kendal, Demak, Grobogan. Tiap langkah berhenti sekitar 3,4 detik.
 - Saat kamera fokus, panah utara dan skala kilometer disembunyikan agar tidak menutupi peta.
 - Saat lembar dimuat, daratan muncul, garis tepi menggambar diri, dan badge muncul berurutan.
+- Joni, maskot pemandu dari animasi Kendal, melayang di sudut barat laut peta dan menunjuk wilayah yang sedang dibahas. Geraknya tenang, tanpa glow atau warna kedua.
 - Bagian halaman muncul saat masuk layar lewat IntersectionObserver. Kartu wilayah memakai jeda bertingkat.
 - Panel Grobogan menggambar coretan pada H lalu memunculkan K.
 - Di layar sempit, peta yang fokus otomatis digeser horizontal supaya wilayah aktif ada di tengah.
@@ -111,8 +112,11 @@ Aturan:
 
 - Video dirender dari kanvas, bukan rekaman DOM, supaya kamera dan subtitle presisi per frame.
 - Format wajib: 16:9 (1280x720 atau 1920x1080) dan 9:16 (720x1280 atau 1080x1920).
-- Sembilan bab: intro, huruf H, Kota Semarang, Kota Salatiga, Kabupaten Semarang, Kendal, Demak, Grobogan, dan penutup.
-- Narasi memakai `/api/tts` dengan suara dan gaya yang sama seperti atlas lama.
+- Sepuluh bab: pembuka, Kedungsepur, huruf H, Kota Semarang, Kota Salatiga, Kabupaten Semarang, Kendal, Demak, Grobogan, dan penutup.
+- Pembuka dibuat panjang: satu bab cold open tentang plat di jalan, satu bab tentang enam wilayah dan Joni, lalu satu bab tentang huruf H.
+- Setiap bab wilayah menyebut kode dan seluruh serinya. Kota Semarang menyebut F sampai Z, Salatiga K O T, Kabupaten Semarang I L V, Kendal M U, Demak J N, dan Grobogan K-F K-J K-P K-Z.
+- Narasi memakai `/api/tts` dengan satu nama suara, satu gaya, dan satu model utama `gemini-3.8-flash-lite-tts`. Kalau satu bab gagal, seluruh video dibuat ulang dengan model cadangan, bukan mencampur dua warna suara.
+- Maskot Joni dari animasi Kendal tampil di kanvas, memakai palette atlas: beskap tinta cokelat, blangkon cokelat, dan garis rust. Tanpa aura neon.
 - Satu chunk naskah adalah satu kalimat subtitle. Subtitle mengikuti timing audio, bukan tebakan durasi.
 - Subtitle memakai pita kertas, tinta cokelat, dan garis rust. Maksimal dua baris di 16:9 dan tiga baris di 9:16.
 - Di 16:9, judul dan indeks wilayah berada di rel kiri. Di 9:16, judul di atas peta, plat di bawah peta, dan catatan di bawah plat.
@@ -133,6 +137,7 @@ Aturan:
 - `src/utils/plateHVideoRenderer.ts`
 - `src/utils/plateHVideoExporter.ts`
 - `src/utils/sound.ts`
+- `src/utils/narrationProsody.ts`
 - `server.ts`
 - `scripts/geo/build-plate-h.cjs`
 - `src/index.css`

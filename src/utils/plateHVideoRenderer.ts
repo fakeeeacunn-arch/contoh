@@ -66,6 +66,37 @@ const SHAPE_PATHS = PLATE_H_REGIONS.reduce(
 const OUTLINE_PATHS = PLATE_H_OUTLINE.map((ring) => new Path2D(ringPath(ring)));
 const LAND_PATHS = PLATE_H_LAND.map((ring) => new Path2D(ringPath(ring)));
 
+// Joni, the tour-guide mascot from the earlier Kendal animation.
+const MASCOT_ARM_PATH = new Path2D('M 23 -5 L 47 -4.2 L 47 4.2 L 23 5 Z');
+const MASCOT_HAND_PATH = new Path2D(
+  'M 47 -3.4 L 54 -2.8 C 57.5 -2.4 58.5 -0.8 58.5 0 C 58.5 0.8 57.5 2.4 54 2.8 L 47 3.4 Z',
+);
+const MASCOT_SASH_PATH = new Path2D('M 25 94 Q 50 100 75 94 L 73 101 Q 50 106 27 101 Z');
+const MASCOT_JACKET_PATH = new Path2D(
+  'M 23 95 C 23 78 32 71 50 71 C 68 71 77 78 77 95 Q 50 100 23 95 Z',
+);
+const MASCOT_LAPEL_PATH = new Path2D('M 41 72 L 54 79 L 54 96');
+const MASCOT_COLLAR_PATH = new Path2D('M 38 70.5 Q 50 75.5 62 70.5 L 60 76 Q 50 80.5 40 76 Z');
+const MASCOT_BROW_L = new Path2D('M 33.5 38.2 Q 39 35 44.5 37.8');
+const MASCOT_BROW_R = new Path2D('M 55.5 37.8 Q 61 35 66.5 38.2');
+const MASCOT_NOSE_PATH = new Path2D('M 48.8 50.8 Q 50 52.8 51.4 51.6');
+const MASCOT_BLANGKON_CROWN = new Path2D(
+  'M 20.5 35.5 C 19.5 16 33 9.5 50 9.5 C 67 9.5 80.5 16 79.5 35.5 Q 50 28 20.5 35.5 Z',
+);
+const MASCOT_BLANGKON_DIAMONDS = new Path2D(
+  'M 35 21.5 L 39 17.5 L 43 21.5 L 39 25.5 Z M 46 19 L 50 15 L 54 19 L 50 23 Z M 57 21.5 L 61 17.5 L 65 21.5 L 61 25.5 Z',
+);
+const MASCOT_BLANGKON_BAND = new Path2D(
+  'M 20.5 34.5 Q 50 26.5 79.5 34.5 L 78.2 39.2 Q 50 32 21.8 39.2 Z',
+);
+const MASCOT_BLANGKON_TRIM = new Path2D('M 25 33 Q 50 27.2 75 33');
+const MASCOT_EYE_SPARKLE_L = new Path2D(
+  'M 39 42.6 L 39.6 44.2 L 41.2 44.8 L 39.6 45.4 L 39 47 L 38.4 45.4 L 36.8 44.8 L 38.4 44.2 Z',
+);
+const MASCOT_EYE_SPARKLE_R = new Path2D(
+  'M 61 42.6 L 61.6 44.2 L 63.2 44.8 L 61.6 45.4 L 61 47 L 60.4 45.4 L 58.8 44.8 L 60.4 44.2 Z',
+);
+
 interface Bounds {
   minX: number;
   minY: number;
@@ -616,6 +647,367 @@ function drawMap(
   ctx.restore();
 }
 
+function drawNarratorMascot(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  sizePx: number,
+  timeSec: number,
+  talking: boolean,
+  amplitude: number,
+  pointingAngle: number,
+  lookX: number,
+  lookY: number,
+): void {
+  const amp = talking ? clamp(amplitude) : 0;
+  const lx = clamp(lookX, -1, 1);
+  const ly = clamp(lookY, -1, 1);
+
+  const floatPhase = (timeSec % 3.2) / 3.2;
+  const floatWave = Math.sin(floatPhase * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5;
+  const floatY = -7 * floatWave;
+  const floatRot = ((-3 + 6 * floatWave) * Math.PI) / 180;
+
+  const auraScale = talking ? 0.94 + amp * 0.44 : 0.85;
+  const auraOpacity = talking ? 0.24 + amp * 0.76 : 0;
+
+  ctx.save();
+  ctx.translate(x, y + floatY);
+  ctx.rotate(floatRot);
+
+  if (auraOpacity > 0.01) {
+    const auraR = sizePx * 0.72 * auraScale;
+    const auraGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, auraR);
+    auraGrad.addColorStop(0, `rgba(233, 223, 201, ${(0.62 * auraOpacity).toFixed(3)})`);
+    auraGrad.addColorStop(0.55, `rgba(154, 58, 34, ${(0.12 * auraOpacity).toFixed(3)})`);
+    auraGrad.addColorStop(1, 'rgba(154, 58, 34, 0)');
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const scale = sizePx / 100;
+  ctx.translate(-sizePx / 2, -(sizePx * 1.08) / 2);
+  ctx.scale(scale, scale);
+
+  const beskapGrad = ctx.createLinearGradient(23, 71, 77, 100);
+  beskapGrad.addColorStop(0, '#3a2a1c');
+  beskapGrad.addColorStop(1, '#1f150e');
+
+  const blangkonGrad = ctx.createLinearGradient(20, 10, 80, 38);
+  blangkonGrad.addColorStop(0, '#8a5a34');
+  blangkonGrad.addColorStop(1, '#4a2a16');
+
+  const skinGrad = ctx.createRadialGradient(43, 38, 2, 50, 46.5, 30);
+  skinGrad.addColorStop(0, '#f6d7b8');
+  skinGrad.addColorStop(1, '#e3ab7d');
+
+  // Pointing arm
+  const nudge = Math.sin((timeSec / 0.85) * Math.PI * 2) * 2.25 + 2.25;
+  ctx.save();
+  ctx.translate(50, 76);
+  ctx.rotate((pointingAngle * Math.PI) / 180);
+  ctx.translate(nudge, 0);
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(154, 58, 34, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  ctx.moveTo(56, 0);
+  ctx.lineTo(78, 0);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = beskapGrad;
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.fill(MASCOT_ARM_PATH);
+  ctx.stroke(MASCOT_ARM_PATH);
+
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(45, -4.2);
+  ctx.lineTo(45, 4.2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#e8b98f';
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 2;
+  ctx.fill(MASCOT_HAND_PATH);
+  ctx.stroke(MASCOT_HAND_PATH);
+
+  ctx.fillStyle = ACCENT;
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(58.5, 0, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Torso
+  ctx.save();
+  ctx.translate(lx * 0.9, ly * 0.6);
+  ctx.fillStyle = '#6b4426';
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 1.2;
+  ctx.fill(MASCOT_SASH_PATH);
+  ctx.stroke(MASCOT_SASH_PATH);
+
+  ctx.fillStyle = beskapGrad;
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.fill(MASCOT_JACKET_PATH);
+  ctx.stroke(MASCOT_JACKET_PATH);
+
+  ctx.strokeStyle = 'rgba(154, 58, 34, 0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.stroke(MASCOT_LAPEL_PATH);
+
+  ctx.fillStyle = '#2a1c12';
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 1.6;
+  ctx.fill(MASCOT_COLLAR_PATH);
+  ctx.stroke(MASCOT_COLLAR_PATH);
+
+  ctx.fillStyle = ACCENT;
+  for (const cy of [81, 87, 93]) {
+    ctx.beginPath();
+    ctx.arc(50, cy, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Mondolan knot
+  const headCheerY = -amp * 1.6;
+  ctx.save();
+  ctx.translate(-lx * 4.4, ly * 1.4);
+  ctx.globalAlpha = Math.abs(lx) > 0.18 ? 0.94 : 0.55;
+  ctx.fillStyle = '#5c341d';
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(52 - lx * 14, 33, 8, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Ears
+  ctx.save();
+  ctx.translate(-lx * 1.4, ly * 0.9 + headCheerY * 0.7);
+  ctx.fillStyle = '#e3ab7d';
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 2;
+  for (const ex of [20.5, 79.5]) {
+    ctx.beginPath();
+    ctx.arc(ex, 48, 5.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Head base
+  ctx.save();
+  ctx.translate(lx * 1.7, ly * 1.3 + headCheerY);
+  ctx.fillStyle = skinGrad;
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.ellipse(50, 46.5, 28.5, 26.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Face features
+  ctx.save();
+  ctx.translate(lx * 5.1, ly * 3.9 + headCheerY * 0.85);
+
+  const blushOpacity = 0.42 + amp * 0.44;
+  const blushScale = 1 + amp * 0.14;
+  for (const [cx, lines] of [
+    [32.5, [[30.5, 54.8, 32, 52.4], [33.2, 54.8, 34.7, 52.4]]],
+    [67.5, [[65.3, 54.8, 66.8, 52.4], [68, 54.8, 69.5, 52.4]]],
+  ] as [number, number[][]][]) {
+    ctx.save();
+    ctx.globalAlpha = blushOpacity;
+    ctx.translate(cx, 53.5);
+    ctx.scale(blushScale, blushScale);
+    ctx.translate(-cx, -53.5);
+    ctx.fillStyle = '#b5543a';
+    ctx.beginPath();
+    ctx.ellipse(cx, 53.5, 5.8, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(233, 223, 201, 0.65)';
+    ctx.lineWidth = 0.9;
+    ctx.lineCap = 'round';
+    for (const [x1, y1, x2, y2] of lines) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Eyebrows
+  const eyebrowLift = -amp * 3.1;
+  const eyebrowBounce = (amp * 5.5 * Math.PI) / 180;
+  ctx.save();
+  ctx.translate(0, eyebrowLift);
+  ctx.strokeStyle = '#3d2112';
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = 'round';
+  ctx.save();
+  ctx.translate(39, 37);
+  ctx.rotate(-eyebrowBounce);
+  ctx.translate(-39, -37);
+  ctx.stroke(MASCOT_BROW_L);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(61, 37);
+  ctx.rotate(eyebrowBounce);
+  ctx.translate(-61, -37);
+  ctx.stroke(MASCOT_BROW_R);
+  ctx.restore();
+  ctx.restore();
+
+  // Blinking eyes
+  const blinkCycle = (timeSec % 4) / 4;
+  const blinkScaleY =
+    blinkCycle > 0.92 ? 1 - 0.9 * Math.sin(((blinkCycle - 0.92) / 0.08) * Math.PI) : 1;
+  ctx.save();
+  ctx.translate(50, 46.2);
+  ctx.scale(1, blinkScaleY);
+  ctx.translate(-50, -46.2);
+
+  ctx.fillStyle = '#f7efdd';
+  for (const ex of [39, 61]) {
+    ctx.beginPath();
+    ctx.ellipse(ex, 46.2, 5.2, 5.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(lx * 1.9, ly * 1.5);
+  ctx.fillStyle = '#1a120c';
+  for (const ex of [39, 61]) {
+    ctx.beginPath();
+    ctx.arc(ex, 46.6, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#f7efdd';
+  for (const ex of [40.3, 62.3]) {
+    ctx.beginPath();
+    ctx.arc(ex, 44.9, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#c9a27a';
+  for (const ex of [37.6, 59.6]) {
+    ctx.beginPath();
+    ctx.arc(ex, 48.2, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const sparkleScale = (talking ? 0.85 + amp * 0.55 : 0.45) * 0.62;
+  const sparkleOpacity = talking ? 0.55 + amp * 0.45 : 0.25;
+  ctx.globalAlpha = sparkleOpacity;
+  ctx.fillStyle = '#f3ead6';
+  for (const [ex, spPath] of [
+    [39, MASCOT_EYE_SPARKLE_L],
+    [61, MASCOT_EYE_SPARKLE_R],
+  ] as [number, Path2D][]) {
+    ctx.save();
+    ctx.translate(ex, 44.8);
+    ctx.scale(sparkleScale, sparkleScale);
+    ctx.translate(-ex, -44.8);
+    ctx.fill(spPath);
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.restore();
+
+  // Nose
+  ctx.strokeStyle = '#b97c50';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.stroke(MASCOT_NOSE_PATH);
+
+  // Expressive Mouth
+  const mouthDrop = 59.5 + amp * 4.2;
+  const mouthWidthOffset = amp * 1.3;
+  const talkPulse = talking && amp > 0.04 ? Math.sin((timeSec / 0.14) * Math.PI) * 0.5 + 0.5 : 0;
+  const mouthScaleY = 1 + amp * (0.14 + talkPulse * 0.58);
+  const mouthScaleX = 1 + amp * (0.03 - talkPulse * 0.09);
+
+  ctx.save();
+  ctx.translate(50, 57.5);
+  ctx.scale(mouthScaleX, mouthScaleY);
+  ctx.translate(-50, -57.5);
+  const mouthPath = new Path2D(
+    `M ${(42.2 - mouthWidthOffset).toFixed(2)} 56.2 Q 50 ${mouthDrop.toFixed(2)} ${(57.8 + mouthWidthOffset).toFixed(2)} 56.2${
+      amp > 0.14 ? ` Q 50 55.2 ${(42.2 - mouthWidthOffset).toFixed(2)} 56.2 Z` : ''
+    }`,
+  );
+  if (amp > 0.14) {
+    ctx.fillStyle = '#1a120c';
+    ctx.fill(mouthPath);
+  }
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke(mouthPath);
+  ctx.restore();
+
+  ctx.restore(); // end face features
+
+  // Tilted Blangkon
+  const blangkonTilt = ((-7.5 + lx * 4.2 + amp * 1.4) * Math.PI) / 180;
+  ctx.save();
+  ctx.translate(lx * 2.7, ly * 1.9 + headCheerY * 1.1);
+  ctx.translate(50, 35);
+  ctx.rotate(blangkonTilt);
+  ctx.translate(-50, -35);
+
+  ctx.fillStyle = blangkonGrad;
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.fill(MASCOT_BLANGKON_CROWN);
+  ctx.stroke(MASCOT_BLANGKON_CROWN);
+
+  ctx.fillStyle = 'rgba(154, 58, 34, 0.22)';
+  ctx.fill(MASCOT_BLANGKON_DIAMONDS);
+
+  ctx.fillStyle = '#63361e';
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 1.4;
+  ctx.fill(MASCOT_BLANGKON_BAND);
+  ctx.stroke(MASCOT_BLANGKON_BAND);
+
+  ctx.strokeStyle = 'rgba(154, 58, 34, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.stroke(MASCOT_BLANGKON_TRIM);
+
+  ctx.fillStyle = ACCENT;
+  ctx.strokeStyle = '#4a2a16';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.arc(50, 30.8, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
 interface BadgeOptions {
   time: number;
   focus: PlateHRegionId | null;
@@ -1041,6 +1433,48 @@ function drawRegionIndex(
   ctx.restore();
 }
 
+const PLATE_STRIP_HEIGHT = { landscape: 104, portrait: 96 };
+
+function drawSeriesChips(
+  ctx: CanvasRenderingContext2D,
+  series: string[],
+  x: number,
+  centerY: number,
+  scale: number,
+  maxRight: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(37, 27, 19, 0.5)';
+  ctx.font = `700 ${7.5 * scale}px ${DISPLAY}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  drawTracked(ctx, 'SERI', x, centerY, 1.2 * scale);
+
+  let cursor = x + textWidth(ctx, 'SERI', 1.2 * scale) + 8 * scale;
+  const box = 12 * scale;
+  const gap = 3 * scale;
+
+  for (const item of series) {
+    ctx.font = `700 ${8 * scale}px ${DISPLAY}`;
+    const label = item;
+    const chipW = Math.max(box, textWidth(ctx, label, 0) + 7 * scale);
+    if (cursor + chipW > maxRight) break;
+
+    ctx.fillStyle = 'rgba(37, 27, 19, 0.06)';
+    ctx.fillRect(cursor, centerY - box / 2, chipW, box);
+    ctx.strokeStyle = 'rgba(37, 27, 19, 0.3)';
+    ctx.lineWidth = 0.8 * scale;
+    ctx.strokeRect(cursor, centerY - box / 2, chipW, box);
+
+    ctx.fillStyle = 'rgba(37, 27, 19, 0.78)';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cursor + chipW / 2, centerY + 0.5 * scale);
+    cursor += chipW + gap;
+  }
+
+  ctx.restore();
+}
+
 function drawPlateStrip(
   ctx: CanvasRenderingContext2D,
   layout: FrameLayout,
@@ -1061,7 +1495,7 @@ function drawPlateStrip(
 
   const x = rail ? rail.x : sheet.x;
   const w = rail ? rail.w : sheet.w;
-  const h = (portrait ? 82 : 88) * scale;
+  const h = (portrait ? PLATE_STRIP_HEIGHT.portrait : PLATE_STRIP_HEIGHT.landscape) * scale;
   const y = rail
     ? rail.y + rail.h - 170 * scale
     : sheet.y + sheet.h + 22 * scale;
@@ -1085,25 +1519,28 @@ function drawPlateStrip(
   ctx.fillText(
     `${prefix} 1234 ${suffix}`,
     x + w / 2,
-    y + h * 0.55,
+    y + h * 0.52,
   );
 
+  const rowY = y + h - 16 * scale;
   ctx.strokeStyle = ACCENT;
   ctx.lineWidth = 1.3 * scale;
   ctx.beginPath();
-  ctx.moveTo(x + 14 * scale, y + h - 12 * scale);
-  ctx.lineTo(x + 14 * scale + 56 * scale, y + h - 12 * scale);
+  ctx.moveTo(x + 14 * scale, rowY);
+  ctx.lineTo(x + 14 * scale + 34 * scale, rowY);
   ctx.stroke();
 
   if (region) {
-    ctx.fillStyle = 'rgba(37, 27, 19, 0.5)';
-    ctx.font = `700 ${7.5 * scale}px ${DISPLAY}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(
-      `SERI ${region.series.join(' · ')}`,
-      x + w - 14 * scale,
-      y + h - 11 * scale,
+    const series = focus === 'grobogan'
+      ? region.series.map((item) => `K-${item}`)
+      : region.series;
+    drawSeriesChips(
+      ctx,
+      series,
+      x + 56 * scale,
+      rowY,
+      scale,
+      x + w - 12 * scale,
     );
   }
 
@@ -1119,7 +1556,8 @@ function drawNoteCard(
   if (!layout.portrait) return;
   const { scale, sheet } = layout;
   const x = sheet.x;
-  const y = sheet.y + sheet.h + 22 * scale + 82 * scale + 28 * scale;
+  const y =
+    sheet.y + sheet.h + 22 * scale + PLATE_STRIP_HEIGHT.portrait * scale + 28 * scale;
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -1138,6 +1576,32 @@ function drawNoteCard(
   lines.forEach((line, i) => {
     ctx.fillText(line, x, y + 22 * scale + i * 21 * scale);
   });
+  ctx.restore();
+}
+
+function drawMascotTag(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  top: number,
+  scale: number,
+): void {
+  const spacing = 1.1 * scale;
+  ctx.save();
+  ctx.font = `700 ${7.5 * scale}px ${DISPLAY}`;
+  const padX = 5 * scale;
+  const h = 13 * scale;
+  const w = textWidth(ctx, text, spacing) + padX * 2;
+  const x = cx - w / 2;
+  ctx.fillStyle = 'rgba(243, 234, 214, 0.94)';
+  ctx.fillRect(x, top, w, h);
+  ctx.strokeStyle = 'rgba(37, 27, 19, 0.32)';
+  ctx.lineWidth = 0.8 * scale;
+  ctx.strokeRect(x, top, w, h);
+  ctx.fillStyle = 'rgba(37, 27, 19, 0.66)';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  drawTracked(ctx, text, x + padX, top + h / 2 + 0.5 * scale, spacing);
   ctx.restore();
 }
 
@@ -1307,6 +1771,41 @@ export function drawPlateHFrame(
     localT,
     dimAmount,
     visualFocus,
+  );
+
+  // Joni floats in the map's empty north-west corner and points at the
+  // focused region, carrying the mascot from the earlier Kendal animation.
+  const mascotRegion = visualFocus ? regionById(visualFocus) : null;
+  const mascotSize = (layout.portrait ? 80 : 100) * layout.scale;
+  const mascotX = layout.sheet.x + (layout.portrait ? 62 : 74) * layout.scale;
+  const mascotY = layout.sheet.y + (layout.portrait ? 82 : 80) * layout.scale;
+  let pointAngle = -18;
+  if (mascotRegion) {
+    const target = project(layout, camera, mascotRegion.label);
+    pointAngle = (Math.atan2(target.y - mascotY, target.x - mascotX) * 180) / Math.PI;
+  }
+  const mascotTalking = Boolean(activeChunk(current, time));
+  const mascotAmplitude = mascotTalking
+    ? 0.42 + 0.28 * Math.sin(time * 8.5)
+    : 0;
+  drawNarratorMascot(
+    ctx,
+    mascotX,
+    mascotY,
+    mascotSize,
+    time,
+    mascotTalking,
+    mascotAmplitude,
+    pointAngle,
+    0.35,
+    0.25,
+  );
+  drawMascotTag(
+    ctx,
+    'JONI · PEMANDU',
+    mascotX,
+    mascotY + mascotSize * 0.56,
+    layout.scale,
   );
 
   // Archival frame around the map sheet.
